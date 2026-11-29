@@ -1,6 +1,6 @@
 ﻿from src.engines.configs.rule_builder import RuleBuilder, AND, OR, NOT, tag, tags, tag_form, form, forms, lemma, batchim, no_batchim, any_batchim, longer, length, SpacingRule, KoSpellRules
 from src.engines.configs.rule_helper import abbr_vowel_ending_connectives, 로서_combinations, 으로서_combinations, nng_컨대
-from src.engines.configs.rule_constants import 모음연결어미_FORMS, ㄹ사용불가_연결어미_FORMS, JOSA_TARGETS, 피우다_TARGETS, 펴다_TARGETS, 색상_ADJ_FORMS, 색상_NOUNS, 켜다_TARGETS, 띠다_TARGETS, 단위의존명사_FORMS, 단위일반명사_FORMS, 맞히다_TARGETS, 부치다_TARGETS
+from src.engines.configs.rule_constants import 모음연결어미_FORMS, ㄹ사용불가_연결어미_FORMS, JOSA_TARGETS, 피우다_TARGETS, 펴다_TARGETS, 색상_ADJ_FORMS, 색상_NOUNS, 켜다_TARGETS, 띠다_TARGETS, 단위의존명사_FORMS, 단위일반명사_FORMS, 맞히다_TARGETS, 부치다_TARGETS, 째_TARGETS
 from src.models.interface import Tag, TagGroup, SpellErrorType
 
 def rule() -> RuleBuilder:
@@ -139,7 +139,7 @@ _OM = [
         .AND(tag(Tag.일반부사), NOT(forms({"이른바", "거의", "상당히"})))
         .msg("'가능한 한 {dform[3]}'batchim(\"으로\", \"로\") 써야 합니다.").build(),
 
-        *rule().id("OM_가능한 한_SUP").sup(2)
+        *rule().id("OM_가능한 한_SUP_3").sup(2)
         .tag_form(Tag.보조사, "만").context()
         .tag_form(Tag.일반명사, "가능")
         .tag_form(Tag.형용사파생접미사, "하")
@@ -325,6 +325,12 @@ _OM = [
     .tag_form(Tag.형용사파생접미사, "하").context()
     .tag_form(Tag.관형사형전성어미, "ᆫ").context()
     .msg("'{dform[0]}하는', '{dform[0]}한', '{dform[0]}해'의 오타가 아닌가요?").build(),
+
+    *rule().id("OM_~지 않는 한")
+    .tag_form(Tag.연결어미, "지").context()
+    .tag_form(Tag.보조용언, "않")
+    .tag_form(Tag.관형사, "한")
+    .msg("'않는 한'의 오타가 아닌가요?").build(),
 ]
 
 _ADD = [
@@ -425,6 +431,13 @@ _ADD = [
     *rule().id("ADD_게끔")
     .tag_form(Tag.연결어미, "겠끔")
     .msg("'게끔'이 올바른 표현입니다.").build(),
+
+    *rule().id("ADD_띄다")
+    .tag_form(Tag.부사격조사, "에").context()
+    .tag_form(Tag.동사, "띄")
+    .tag_form(Tag.동사파생접미사, "이")
+    .tag_form(Tag.관형사형전성어미, "는")
+    .msg("'띄는'이 올바른 표현입니다.").build(),
 ]
 
 _REP = [
@@ -601,6 +614,13 @@ _REP = [
     .AND(tag(Tag.일반명사), forms({"마음", "맘"})).context()
     .tag(Tag.긍정지정사).context()
     .tag(Tag.종결어미).context()
+    .msg("'든'이 올바른 표현입니다.")
+    .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
+
+    *rule().id("REP_든_8_어쩌건")
+    .tag_form(Tag.관형사형전성어미, "던")
+    .tag_form(Tag.동사, "어쩌").context()
+    .tag_form(Tag.연결어미, "건").context()
     .msg("'든'이 올바른 표현입니다.")
     .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
 
@@ -941,6 +961,11 @@ _REP = [
     .tag(Tag.일반명사)
     .tag_form(Tag.명사파생접미사, "채")
     .msg("'그대로, 전부'의 의미인 경우 '{dform[0]}째'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_명사+채_2")
+    .forms(째_TARGETS)
+    .tag_form(Tag.의존명사, "채").if_not_spaced()
+    .msg("'{form[0]}째'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_넓적")
     .tag_form(Tag.어근, "넓쩍")
@@ -1415,6 +1440,25 @@ _REP = [
     .tag_form(Tag.의존명사, "듯").if_not_spaced()
     .tag_form(Tag.동사, "보").context()
     .msg("'언뜻'의 오타가 아닌가요? '얼어 있는 듯'의 의미라면 '언 듯'으로 띄어 써야 합니다.").build(),
+
+    *rule().id("REP_MAG_때마침")
+    .tag_form(Tag.일반부사, "때마칭")
+    .msg("'때마침'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_MAG_채")
+    .tag_form(Tag.보조사, "도").context()
+    .tag_form(Tag.의존명사, "체")
+    .tag_form(Tag.일반부사, "안").context()
+    .tag_form(Tag.동사, "되").context()
+    .msg("'채'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_MAJ_그러므로")
+    .tag_form(Tag.접속부사, "그려므로")
+    .msg("'그러므로'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_MAG_최대한")
+    .tag_form(Tag.일반부사, "쵀대한")
+    .msg("'최대한'이 올바른 표현입니다.").build(),
 ]
 
 _REP_VERBS = [
@@ -1512,6 +1556,7 @@ _REP_VERBS = [
     .any().opt().context()
     .any().opt().context()
     .tag_form(Tag.동사, "새")
+    .NOT(tag_form(Tag.연결어미, "도록")).context()
     .msg("'밤을 새우다'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_없에다")
@@ -1778,6 +1823,12 @@ _REP_VERBS = [
     
     *rule().id("REP_몰아붙이다")
     .tag_form(Tag.동사, "몰아붙히")
+    .msg("'몰아붙이다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_몰아붙이다_2")
+    .tag_form(Tag.동사, "몰")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "부치")
     .msg("'몰아붙이다'가 올바른 표현입니다.").build(),
     
     *rule().id("REP_재미있다")
@@ -2356,6 +2407,21 @@ _REP_VERBS = [
     .NOT(tag(Tag.보조용언)).context()
     .msg("'방문하다'의 의미로는 '들르다'가 올바른 표현입니다.").build(),
 
+    *rule().id("REP_들르다_2")
+    .tag(Tag.목적격조사).context()
+    .tag(Tag.일반부사).context().opt()
+    .tag_form(Tag.동사, "들리")
+    .tag(Tag.선어말어미).opt()
+    .tag_form(Tag.명사형전성어미, "기")
+    .msg("'방문하다'의 의미로는 '들르다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_들르다_3")
+    .tag_form(Tag.연결어미, "러").context()
+    .tag(Tag.일반명사).context()
+    .tag_form(Tag.부사격조사, "에").context()
+    .tag_form(Tag.동사, "들리")
+    .msg("'방문하다'의 의미로는 '들르다'가 올바른 표현입니다.").build(),
+
     *rule().id("REP_놀라다")
     .tag_form(Tag.일반부사, "왜").context()
     .tag_form(Tag.동사, "놀래")
@@ -2496,6 +2562,13 @@ _REP_VERBS = [
     .tag_form(Tag.동사, "때")
     .tag_form(Tag.연결어미, "어").context()
     .tag_form(Tag.보조용언, "놓").context()
+    .msg("'떼다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_떼다_2")
+    .AND(tag(Tag.일반명사), forms({"글자", "시치미"})).context()
+    .tag(Tag.명사파생접미사).context().opt()
+    .tag(Tag.목적격조사).context().opt()
+    .tag_form(Tag.동사, "때")
     .msg("'떼다'의 오타가 아닌가요?").build(),
     
     *rule().id("REP_끼치다")
@@ -2769,12 +2842,6 @@ _REP_VERBS = [
     .tags({Tag.연결어미, Tag.관형사형전성어미, Tag.종결어미})
     .msg('\'merge(("걸", "동사"), ({dform[1]}, {dtag[1]}))\'batchim(\"이\", \"가\") 올바른 표현입니다.').build(),
 
-    *rule().id("REP_몰아붙이다")
-    .tag_form(Tag.동사, "몰")
-    .tag_form(Tag.연결어미, "어")
-    .tag_form(Tag.동사, "부치")
-    .msg("'몰아붙이다'가 올바른 표현입니다.").build(),
-
     *rule().id("REP_가져가다").rank(2)
     .tag_form(Tag.일반명사, "가저")
     .tag_form(Tag.동사, "가")
@@ -2794,6 +2861,32 @@ _REP_VERBS = [
     .any().context()
     .tag_form(Tag.동사 ,"받치")
     .msg("'{form[0]}batchim(\"을\", \"를\") 바치다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_옮기다")
+    .tag_form(Tag.동사, "옳기")
+    .msg("'옮기다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_읊조리다")
+    .tag_form(Tag.동사, "읆조리")
+    .msg("'읊조리다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_닮다")
+    .tag(Tag.목적격조사).context()
+    .tag_form(Tag.동사, "닳")
+    .tag_form(Tag.관형사형전성어미, "은")
+    .any().opt().context()
+    .tag(Tag.관형사형전성어미).opt().context()
+    .any().opt().context()
+    .AND(tag(Tag.일반명사), forms({"여자", "남자", "학생"})).context()
+    .msg("'닮다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_뜯다")
+    .tag_form(Tag.일반부사, "삥").context()
+    .form("을").context()
+    .tag_form(Tag.일반명사, "뜻")
+    .tag_form(Tag.목적격조사, "을")
+    .tag_form(Tag.의존명사, "수").context()
+    .msg("'뜯을'이 올바른 표현입니다.").build(),
 ]
 
 _REP_NNG = [
@@ -3555,6 +3648,40 @@ _REP_NNG = [
     .forms({"유례", "유레"})
     .tag_form(Tag.동사파생접미사, "되").context()
     .msg("'유래'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_잠입")
+    .tag_form(Tag.일반명사, "잡입")
+    .msg("'잠입'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_제시")
+    .AND(tag(Tag.일반명사), forms({"의견"})).context()
+    .tags(TagGroup.조사).context()
+    .tag_form(Tag.일반명사, "재시")
+    .msg("{form[0]}batchim(\"을\", \"를\") '제시하다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_페허") # OOV 탐지에 맡김
+    .tag_form(Tag.일반명사, "페허")
+    .msg("'폐허'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_게재")
+    .forms({"SNS", "인터넷", "신문", "언론", "기사"}).context()
+    .tags({Tag.부사격조사, Tag.주격조사}).opt().context()
+    .tag(Tag.일반명사).context().opt()
+    .tag(Tag.주격조사).context().opt()
+    .tag_form(Tag.일반명사, "개재")
+    .msg("'게재'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_빗금")
+    .tag_form(Tag.일반명사, "빚")
+    .tag_form(Tag.일반명사, "금").if_not_spaced()
+    .msg("'빗금'이 올바른 표현입니다.").build(),
+
+    *rule().id("REP_만반")
+    .tag_form(Tag.수사, "만")
+    .tag_form(Tag.보조사, "만")
+    .tag_form(Tag.관형격조사, "의").context()
+    .tag_form(Tag.일반명사, "준비").context()
+    .msg("'만반의 준비'가 올바른 표현입니다.").build(),
 ]
 
 _MIF = [
@@ -3599,6 +3726,13 @@ _MIF = [
     .AND(tags({Tag.동사, Tag.동사규칙활용, Tag.동사불규칙활용, Tag.형용사, Tag.형용사규칙활용, Tag.형용사불규칙활용}), batchim("ᆯ"))
     .AND(tag(Tag.연결어미), forms({"으면", "으니까", "은지"}))
     .msg("'merge(({dform[0]}, {dtag[0]}), ({dform[1]}, {dtag[1]}))'batchim(\"으로\", \"로\") 써야 합니다.").build(),
+
+    *rule().id("MIF_ㄹ용언_풀다")
+    .tag(Tag.주격조사).context()
+    .tag_form(Tag.일반명사, "풀")
+    .tag_form(Tag.보조사, "은")
+    .tag(Tag.일반명사).context()
+    .msg("'풀다'를 의도한 것이라면 '푼'이 올바른 표현입니다.").build(),
 
     *rule().id("MIF_~어져")
     .AND(tags({Tag.연결어미, Tag.종결어미}), form("어")).context()
@@ -3655,6 +3789,34 @@ _MIF = [
     .tag_form(Tag.일반명사, "정해저")
     .tag_form(Tag.형용사, "있").context()
     .msg("'정해져'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~어져_걸쳐져") # OOV 탐지에 맡김
+    .tag_form(Tag.일반명사, "걸처저")
+    .form("있").context()
+    .msg("'걸쳐져'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~어져_빠져")
+    .tag_form(Tag.일반명사, "빠").context()
+    .tag_form(Tag.관형사, "저").if_not_spaced()
+    .form("있").context()
+    .msg("'져'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~어져_빠져")
+    .tag_form(Tag.동사, "합치")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.관형사, "저").if_not_spaced()
+    .msg("'합쳐져'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~어져_각져")
+    .tag_form(Tag.관형사, "각")
+    .tag_form(Tag.관형사, "저").if_not_spaced()
+    .form("있").context()
+    .msg("'각져'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~어져_삐져")
+    .tag_form(Tag.일반명사, "삐")
+    .tag_form(Tag.관형사, "저").if_not_spaced()
+    .msg("'삐져'의 오타가 아닌가요?").build(),
 
     *rule().id("MIF_이었다")
     .tag_form(Tag.주격조사, "이")
@@ -4526,6 +4688,12 @@ _MIF = [
     .tag_form(Tag.동사, "바뀌")
     .tag_form(Tag.선어말어미, "였")
     .msg("'바뀌었'이 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_바뀌었_2")
+    .tag_form(Tag.동사, "바뀌")
+    .tag_form(Tag.긍정지정사, "이")
+    .tag_form(Tag.선어말어미, "었")
+    .msg("'바뀌었'의 오타가 아닌가요?").build(),
     
     *rule().id("MIF_용언+은")
     .tags(TagGroup.용언)
@@ -4595,6 +4763,10 @@ _MIF = [
     .tag_form(Tag.종결어미, "습니다").context()
     .msg("'졌'의 오타가 아닌가요?").build(),
 
+    *rule().id("MIF_사라졌다") # OOV 탐지에 맡김
+    .tag_form(Tag.일반명사, "사라젔")
+    .msg("'사라졌'의 오타가 아닌가요?").build(),
+
     *rule().id("MIF_끌어들이다")
     .tag_form(Tag.동사, "끌")
     .tag_form(Tag.연결어미, "여")
@@ -4611,12 +4783,6 @@ _MIF = [
     .tag_form(Tag.대명사, "느").if_not_spaced()
     .msg("'없는'의 오타가 아닌가요?").build(),
     
-    *rule().id("MIF_바뀌었")
-    .tag_form(Tag.동사, "바뀌")
-    .tag_form(Tag.긍정지정사, "이")
-    .tag_form(Tag.선어말어미, "었")
-    .msg("'바뀌었'의 오타가 아닌가요?").build(),
-
     *rule().id("MIF_형용사+게")
     .tag(Tag.형용사)
     .tag_form(Tag.동사, "개").if_not_spaced()
@@ -4656,6 +4822,103 @@ _MIF = [
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.보조용언, "오")
     .msg("'주워 오다'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_제치다").rank(2)
+    .AND(tags({Tag.일반명사, Tag.체언접두사}), form("재"))
+    .tag_form(Tag.동사, "치").if_not_spaced()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.보조용언, "두").context()
+    .msg("'제치다'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_겪다")
+    .tags(TagGroup.조사).context()
+    .tag_form(Tag.일반명사, "격")
+    .tag_form(Tag.연결어미, "는다").context()
+    .msg("'겪다'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_그래도")
+    .tag_form(Tag.관형사, "그")
+    .tag_form(Tag.일반명사, "레").if_not_spaced()
+    .tag_form(Tag.보조사, "도").if_not_spaced()
+    .msg("'그래도'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_솟다")
+    .tag_form(Tag.동사불규칙활용, "솓")
+    .msg("'솟다'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_띄워주다")
+    .tag_form(Tag.동사, "띄")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "주").context()
+    .msg("'띄워'가 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_마침네")
+    .tag_form(Tag.일반부사, "마침")
+    .tag_form(Tag.관형사, "네").if_not_spaced()
+    .msg("'마침내'의 오타가 아닌가요? '마침 너의'의 의미라면 '마침 네'로 띄어 써야 합니다.").build(),
+
+    *rule().id("MIF_있다").rank(2)
+    .tag(Tag.관형사형전성어미).context()
+    .tag_form(Tag.의존명사, "수").context()
+    .tag(Tag.긍정지정사).context()
+    .tag_form(Tag.선어말어미, "았")
+    .tag(Tag.종결어미).context()
+    .msg("'있다'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~케")
+    .tag(Tag.일반명사)
+    .tag_form(Tag.동사, "캐").if_not_spaced()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.보조용언, "하").context()
+    .msg("'{dform[0]}케'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_늦춰 주다").rank(2)
+    .tag_form(Tag.형용사, "늦")
+    .tag_form(Tag.일반명사, "처").if_not_spaced()
+    .tag_form(Tag.동사, "주").context()
+    .msg("'늦춰'가 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_으로는")
+    .tag_form(Tag.일반명사, "체급이")
+    .tag_form(Tag.부사격조사, "로")
+    .tag_form(Tag.보조사, "는")
+    .msg("'으로는'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_~라고")
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.보조용언, "달").context()
+    .tag_form(Tag.종결어미, "라")
+    .tag_form(Tag.의존명사, "거").if_not_spaced()
+    .msg("'라고'의 오타가 아닌가요?").build(),
+
+    *rule().id("MIF_싣다")
+    .AND(tag(Tag.부사격조사), forms({"에", "에다", "에다가"})).context()
+    .tag_form(Tag.일반명사, "실")
+    .tag_form(Tag.종결어미, "는다")
+    .msg("'싣는다'가 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_놓는다_논다")
+    .tag_form(Tag.동사, "보내").context()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.동사, "놀")
+    .tag_form(Tag.종결어미, "ᆫ다")
+    .msg("'둔다'의 의미라면 '놓는다'가 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_놓은_논")
+    .tag_form(Tag.동사, "보내").context()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.일반명사, "논")
+    .tag(Tag.일반명사).context()
+    .msg("'둔'의 의미라면 '놓은'이 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_망설이다")
+    .tag_form(Tag.동사, "망설히")
+    .msg("'망설이다'가 올바른 표현입니다.").build(),
+
+    *rule().id("MIF_빡세다")
+    .tag_form(Tag.일반부사, "빡")
+    .tag_form(Tag.동사, "새").if_not_spaced()
+    .msg("'빡세다'의 오타가 아닌가요?").build(),
 ]
 
 _JOSA = [
@@ -4897,6 +5160,11 @@ _SHIFT_MISS = [
     .tag(Tag.동사).context()
     .tag(Tag.관형사형전성어미).context()
     .msg("'때'의 오타가 아닌가요?").build(),
+
+    *rule().id("SHIFT_달랑")
+    .tag_form(Tag.일반부사, "딸랑")
+    .tags({Tag.수사, Tag.숫자}).context()
+    .msg("'고작'의 의미라면 '달랑'이 올바른 표현입니다.").build(),
 ]
 
 _Z_CODA = [
@@ -5300,6 +5568,20 @@ _LOANWORDS = [
     *rule().id("LW_커스터드")
     .forms({"카스타드"})
     .msg("'커스터드(Custard)'가 올바른 표현입니다.").build(),
+
+    *rule().id("LW_저지")
+    .form("져지")
+    .msg("'저지(Jersey)'가 올바른 표현입니다.").build(),
+
+    *rule().id("LW_펌핑")
+    .tag_form(Tag.일반부사, "펑")
+    .tag_form(Tag.동사, "피")
+    .tag_form(Tag.명사형전성어미, "ᆷ")
+    .msg("'펌핑(Pumping)'의 오타가 아닌가요?").build(),
+
+    *rule().id("LW_포르투갈") # OOV 탐지에 맡김
+    .tag_form(Tag.일반명사, "포루투갈")
+    .msg("'포르투갈'의 오타가 아닌가요?").build(),
 ]
 
 def rule() -> RuleBuilder:

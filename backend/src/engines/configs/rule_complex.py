@@ -1,6 +1,6 @@
 from src.engines.configs.rule_builder import RuleBuilder, AND, OR, NOT, tag, tags, tag_form, form, forms, lemma, batchim, longer, SpacingRule, KoSpellRules
 from src.models.interface import Tag, TagGroup, SpellErrorType
-from src.engines.configs.rule_constants import 보조용언_FORMS, 피우다_TARGETS, 펴다_TARGETS, NUMBER_DETERMINERS, 켜다_TARGETS
+from src.engines.configs.rule_constants import 보조용언_FORMS, 피우다_TARGETS, 펴다_TARGETS, NUMBER_DETERMINERS, 켜다_TARGETS, 째_TARGETS
 
 def rule() -> RuleBuilder:
     return RuleBuilder(SpellErrorType.COMPLEX)
@@ -310,10 +310,29 @@ _SPELLING_SPACING = [
     .tag_form(Tag.의존명사, "쭐").if_not_spaced()
     .msg("'줄'의 오타가 아닌가요? 또한 앞 말과 띄어 써야 합니다.").build(),
     
-    *rule().id("REP_밤을 새다")
+    *rule().id("COMPLEX_밤을 새다_REP+띄어쓰기")
     .tag_form(Tag.일반명사, "밤")
     .tag_form(Tag.동사, "새").if_spaced()
+    .NOT(tag_form(Tag.연결어미, "도록")).context()
     .msg("'밤새우다'가 올바른 표현입니다.").build(),
+
+    *rule().id("COMPLEX_뭐 하냐고_REP+띄어쓰기")
+    .tag_form(Tag.감탄사, "뭐")
+    .tag_form(Tag.감탄사, "햐").if_not_spaced()
+    .tag_form(Tag.동사, "나")
+    .tag_form(Tag.연결어미, "고")
+    .msg("'뭐 하냐고'의 오타가 아닌가요?").build(),
+
+    *rule().id("COMPLEX_째_REP+띄어쓰기")
+    .forms(째_TARGETS)
+    .tag_form(Tag.의존명사, "채").if_spaced()
+    .msg("'{form[0]}째'가 올바른 표현입니다.").build(),
+    
+    *rule().id("COMPLEX_흘러들어 가다_MIF+띄어쓰기")
+    .tag_form(Tag.동사, "흘리")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "들어가")
+    .msg("'흘러'의 오타가 아닌가요? 또한 '흘러들어 가다'로 띄어 써야 합니다.").build(),
 ]
 
 COMPLEX_LOANWORD = [
