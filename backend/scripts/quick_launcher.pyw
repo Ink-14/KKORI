@@ -13,6 +13,7 @@ import sys
 import threading
 import traceback
 import logging
+from typing import get_args
 from datetime import datetime
 
 if sys.stdout is None:
@@ -35,7 +36,7 @@ import webview
 
 from src.tokenizations.ko_tokenizer import KoTokenizer
 from src.models.interface import Tag, SpellErrorType
-from src.engines.spell_checker import SpellChecker
+from src.engines.spell_checker import CheckMode, SpellChecker
 from src.engines.raw_searcher import RawStringSearcher
 import src.engines.configs.rule_meaning as _spell_meaning_cfg
 import src.engines.configs.rule_spacing as _spell_spacing_cfg
@@ -55,6 +56,7 @@ from assets.bktree import BKTree
 from jamo import h2j
 
 TAG_REPLACE_REGEX = re.compile(r"\<[^>]+\>")
+_CHECK_MODES = get_args(CheckMode)
 
 def _normalize_type_name(name: str) -> str:
     """평가 타입을 통일시키는 함수. 
@@ -262,14 +264,16 @@ class Api:
 
     # ── 맞춤법 검사 API ─────────────────────────────────────────
 
-    def spell_check(self, text: str) -> dict:
+    def spell_check(self, text: str, check_mode: CheckMode = "normal") -> dict:
         if err := self._ensure_ready():
             return err
+        if check_mode not in _CHECK_MODES:
+            return {"error": f"지원하지 않는 검사 모드: {check_mode!r}"}
         if not text:
             return {"highlighted": "", "errors": []}
         try:
             errors = list(self._raw.search(text))
-            errors.extend(self._spell.check(self._tkn.tokenize(text=text)))
+            errors.extend(self._spell.check(self._tkn.tokenize(text=text), mode=check_mode))
 
             highlighted = highlight_text(text, errors)
             error_list = [
@@ -421,9 +425,12 @@ class Api:
     def start_folder_check(self, folder: str, rule_name: str,
                            labeling_mode: bool, save_path: str | None,
                            use_raw: bool = False, dedup_msg: bool = False,
-                           frozen_mode: bool = False) -> dict:
+                           frozen_mode: bool = False,
+                           check_mode: CheckMode = "normal") -> dict:
         if err := self._ensure_ready():
             return err
+        if check_mode not in _CHECK_MODES:
+            return {"error": f"지원하지 않는 검사 모드: {check_mode!r}"}
         if self._folder_state and self._folder_state.get("running"):
             return {"error": "이미 진행 중입니다."}
         if labeling_mode and not save_path:
@@ -446,6 +453,7 @@ class Api:
             "use_raw": use_raw and not labeling_mode and not frozen_mode,
             "dedup_msg": dedup_msg and not labeling_mode and not frozen_mode,
             "rule_name": rule_name,
+            "check_mode": check_mode,
             "error": None,
             "history": [], # 뒤로 가기를 위한 히스토리
             "labeled_data": [], # 메모리에 라벨링 결과를 쌓아둘 리스트 추가
@@ -544,7 +552,7 @@ class Api:
                 all_spell_errors = []
                 for i in range(0, len(filtered_tokens), CHUNK):
                     chunk = filtered_tokens[i : i + CHUNK]
-                    all_spell_errors.extend(spell.check_batch(chunk))
+                    all_spell_errors.extend(spell.check_batch(chunk, mode=state["check_mode"]))
 
                 # 4) 결과 조립 (순차)
                 for (paragraph, tokens), spell_errors in zip(filtered_pairs, all_spell_errors):
@@ -646,7 +654,7 @@ class Api:
                 all_spell_errors = []
                 for i in range(0, len(tokens_list), CHUNK):
                     chunk = tokens_list[i : i + CHUNK]
-                    all_spell_errors.extend(spell.check_batch(chunk))
+                    all_spell_errors.extend(spell.check_batch(chunk, mode=state["check_mode"]))
 
                 for row_text, spell_errs in zip(unique_rows, all_spell_errors):
                     if state["aborted"]:
@@ -687,10 +695,13 @@ class Api:
         finally:
             state["running"] = False
 
-    def start_frozen_resume(self, path: str, rule_name: str) -> dict:
+    def start_frozen_resume(self, path: str, rule_name: str,
+                            check_mode: CheckMode = "normal") -> dict:
         """저장된 frozen JSON을 열어 이어서 라벨링."""
         if err := self._ensure_ready():
             return err
+        if check_mode not in _CHECK_MODES:
+            return {"error": f"지원하지 않는 검사 모드: {check_mode!r}"}
         if self._folder_state and self._folder_state.get("running"):
             return {"error": "이미 진행 중입니다."}
         if not path:
@@ -718,6 +729,7 @@ class Api:
             "use_raw": False,
             "dedup_msg": False,
             "rule_name": rule_name,
+            "check_mode": check_mode,
             "error": None,
             "history": [],
             "labeled_data": [],
@@ -769,7 +781,7 @@ class Api:
                 if state["aborted"]:
                     break
                 chunk = tokens_list[i : i + CHUNK]
-                all_spell_errors.extend(spell.check_batch(chunk))
+                all_spell_errors.extend(spell.check_batch(chunk, mode=state["check_mode"]))
                 state["progress"] = min(i + CHUNK, len(tokens_list))
 
             for text, errs_raw, m in zip(texts, all_spell_errors, meta):
@@ -1145,7 +1157,7 @@ class Api:
 
       try:
           tokens = self._tkn.tokenize(text=paragraph)
-          errors = list(self._folder_debug_spell.check(tokens))
+          errors = list(self._folder_debug_spell.check(tokens, mode=state["check_mode"]))
           debug_path = "\n".join(
               f"[{get_error_type_name(e)}] {e.error_message} :: {e.debug_path or ''}"
               for e in errors
@@ -1185,7 +1197,7 @@ class Api:
                 continue
             try:
                 tokens = self._tkn.tokenize(text=paragraph)
-                errors = list(self._folder_debug_spell.check(tokens))
+                errors = list(self._folder_debug_spell.check(tokens, mode=state["check_mode"]))
                 debug_paths.append("\n".join(
                     f"[{get_error_type_name(e)}] {e.error_message} :: {e.debug_path or ''}"
                     for e in errors
