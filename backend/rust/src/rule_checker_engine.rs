@@ -165,6 +165,7 @@ pub struct RuleCheckerBuilder {
     transitions: Vec<Transition>,
     form_map: FxHashMap<String, u32>,
     lemma_map: FxHashMap<String, u16>,
+    english_batchim: FxHashMap<String, u8>,
 }
 
 #[pymethods]
@@ -176,11 +177,18 @@ impl RuleCheckerBuilder {
             transitions: Vec::new(),
             form_map: FxHashMap::default(),
             lemma_map: FxHashMap::default(),
+            english_batchim: FxHashMap::default(),
         };
         builder.add_node();
         builder.form_map.insert("__UNK__".to_string(), 0u32);
         builder.lemma_map.insert("__UNK__".to_string(), 0u16);
         builder
+    }
+
+    pub fn set_english_pronunciations(&mut self, pronunciations: Vec<(String, String)>) {
+        self.english_batchim = pronunciations.into_iter().map(|(word, pronunciation)| {
+            (word.to_ascii_lowercase(), RuleChecker::get_hangul_batchim(&pronunciation))
+        }).collect();
     }
 
     pub fn add_rule(
@@ -246,6 +254,7 @@ impl RuleCheckerBuilder {
             bos_epsilon,
             form_dict,
             lemma_dict,
+            english_batchim: std::mem::take(&mut self.english_batchim),
         }
     }
 }
@@ -509,10 +518,19 @@ pub struct RuleChecker {
     bos_epsilon: Vec<usize>,
     form_dict: FxHashMap<String, u32>,
     lemma_dict: FxHashMap<String, u16>,
+    english_batchim: FxHashMap<String, u8>,
 }
 
 #[pymethods]
 impl RuleChecker {
+    fn _token_batchims(&self, tokens: &Bound<'_, PyList>) -> PyResult<Vec<u8>> {
+        Ok(self.enrich_tokens(tokens)?.iter().map(|token| token.batchim).collect())
+    }
+
+    fn _tuple_batchims(&self, tokens: Vec<(String, String, u32, u32, u16, String)>) -> Vec<u8> {
+        self.enrich_from_tuples(&tokens).iter().map(|token| token.batchim).collect()
+    }
+
     pub fn check(&self, py: Python, tokens: &Bound<'_, PyList>) -> PyResult<Vec<(u32, u32, u32)>> {
         let enriched = self.enrich_tokens(tokens)?;
         let errors = py.allow_threads(|| self.check_inner(&enriched));
@@ -582,7 +600,7 @@ impl RuleChecker {
             let form_idx  = self.form_dict.get(form.as_str()).copied().unwrap_or(0);
             let tag_idx   = TAG2IDX.get(tag.as_str()).copied().unwrap_or(0);
             let lemma_idx = self.lemma_dict.get(lemma.as_str()).copied().unwrap_or(0);
-            let batchim   = Self::get_batchim(form);
+            let batchim   = self.batchim_for_token(form);
             EnrichedToken::new(form_idx, tag_idx, *start, *end, lemma_idx, *len, batchim)
         }).collect()
     }
@@ -600,14 +618,22 @@ impl RuleChecker {
                 let form_idx  = self.form_dict.get(&form).copied().unwrap_or(0);
                 let tag_idx   = TAG2IDX.get(tag.as_str()).copied().unwrap_or(0);
                 let lemma_idx = self.lemma_dict.get(&lemma).copied().unwrap_or(0);
-                let batchim   = Self::get_batchim(&form);
+                let batchim   = self.batchim_for_token(&form);
 
                 Ok(EnrichedToken::new(form_idx, tag_idx, start, end, lemma_idx, len, batchim))
             })
             .collect()
     }
 
-    fn get_batchim(form: &str) -> u8 {
+    fn batchim_for_token(&self, form: &str) -> u8 {
+        let batchim = Self::get_hangul_batchim(form);
+        if batchim > 0 {
+            return batchim;
+        }
+        self.english_batchim.get(&form.to_ascii_lowercase()).copied().unwrap_or(0)
+    }
+
+    fn get_hangul_batchim(form: &str) -> u8 {
         let Some(last) = form.chars().last() else { return 0; };
         let code = last as u32;
         if !(0xAC00..=0xD7A3).contains(&code) {

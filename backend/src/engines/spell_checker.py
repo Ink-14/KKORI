@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import csv
 import heapq
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from src.models.spell_checker_classes import (
     AndCondition, OrCondition, NotCondition,
 )
 from src.engines.configs.rule_builder import KoSpellRules, CompiledMessage
+from src.utils.paths import backend_resource_path
 
 
 CheckMode = Literal["normal", "no_sup", "raw"]
@@ -88,6 +90,12 @@ def _to_rust_condition(cond: Condition) -> object:
 class SpellChecker:
     def __init__(self, debug: bool = False):
         self._builder: RuleCheckerBuilder | None = RuleCheckerBuilder()
+        pronunciation_path = backend_resource_path("src", "tokenizations", "english_pronunciation.csv")
+        with pronunciation_path.open(encoding="utf-8", newline="") as file:
+            self._builder.set_english_pronunciations([
+                (row["word"], row["pronunciation"])
+                for row in csv.DictReader(file)
+            ])
         self._checker: RuleChecker | None = None
         self._has_rules: bool = False
         self._debug: bool = debug
