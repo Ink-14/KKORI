@@ -187,12 +187,19 @@ _GRAMMAR_DUPLICATED = [
     .any()
     .msg("'깔리어지다'는 이중 피동 표현이므로 'merge((\"깔리\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
 
-    *rule().id("MEANING_치우져지다")
+    *rule().id("MEANING_치우쳐지다")
     .tag_form(Tag.동사, "치우치")
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.보조용언, "지")
     .any()
     .msg("'치우쳐지다'는 이중 피동 표현이므로 'merge((\"치우치\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
+    
+    *rule().id("MEANING_옥죄어지다")
+    .tag_form(Tag.동사, "옥죄")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "지")
+    .any()
+    .msg("'옥죄어지다'는 이중 피동 표현이므로 'merge((\"옥죄이\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
 ]
 
 MEANING_ERRORS = [
