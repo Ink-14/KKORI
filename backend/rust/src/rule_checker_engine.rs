@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::cmp::Ordering;
 
 use pyo3::prelude::*;
 use pyo3::types::PyList;
@@ -206,6 +207,7 @@ impl RuleCheckerBuilder {
                 0 => SpacingRule::ANY,
                 1 => SpacingRule::SPACED,
                 2 => SpacingRule::ATTACHED,
+                3 => SpacingRule::OVERLAPPED,
                 v => return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
                     format!("unknown SpacingRule: {v}")
                 )),
@@ -656,7 +658,7 @@ impl RuleChecker {
         // 루프 종료 후 남은 커서에 대해 EOF closure로 확장해 출력 수집.
         
         #[derive(PartialEq)]
-        enum SpacingState { Bos, Spaced, Attached }
+        enum SpacingState { Bos, Spaced, Attached, Overlapped }
         if tokens.is_empty() { return Vec::new(); }
 
         let mut errors: Vec<RuleError> = Vec::new();
@@ -669,10 +671,13 @@ impl RuleChecker {
         for (token_idx, token) in tokens.iter().enumerate() {
             let spacing_state = if token_idx == 0 {
                 SpacingState::Bos
-            } else if token.start > tokens[token_idx - 1].end {
-                SpacingState::Spaced
             } else {
-                SpacingState::Attached
+                let prev = &tokens[token_idx - 1];
+                match token.start.cmp(&prev.end) {
+                    Ordering::Greater => SpacingState::Spaced,
+                    Ordering::Equal   => SpacingState::Attached,
+                    Ordering::Less    => SpacingState::Overlapped,
+                }
             };
 
             expanded_cursors.clear();
@@ -737,10 +742,13 @@ impl RuleChecker {
                 // 2-C: spacing 필터 + next_cursors 업데이트
                 for &trans_idx in &candidates {
                     let trans = &self.transitions[trans_idx];
+
                     match (&trans.spacing_rule, &spacing_state) {
-                        (SpacingRule::SPACED,   SpacingState::Bos | SpacingState::Attached) => continue,
-                        (SpacingRule::ATTACHED, SpacingState::Bos | SpacingState::Spaced)   => continue,
-                        _ => {}
+                        (SpacingRule::ANY, _) => {}
+                        (SpacingRule::SPACED, SpacingState::Spaced) => {}
+                        (SpacingRule::ATTACHED, SpacingState::Attached) => {}
+                        (SpacingRule::OVERLAPPED, SpacingState::Overlapped) => {}
+                        _ => continue,
                     }
 
                     let target    = trans.target_node;

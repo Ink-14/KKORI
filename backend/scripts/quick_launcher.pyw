@@ -133,7 +133,14 @@ class Api:
                 return {"tokens": []}
             tokens = []
             for i, token in enumerate(raw):
-                spaced = i > 0 and (token.start - raw[i - 1].end > 0)
+                if i == 0:
+                    spacing_state = "BOS"
+                elif token.start > raw[i - 1].end:
+                    spacing_state = "Space"
+                elif token.start == raw[i - 1].end:
+                    spacing_state = "Attached"
+                else:
+                    spacing_state = "Overlapped"
                 tokens.append({
                     "i": i,
                     "form": token.form,
@@ -144,7 +151,7 @@ class Api:
                     "raw_form": getattr(token, "raw_form", ""),
                     "lemma": getattr(token, "lemma", ""),
                     "oov": getattr(token, "oov", False),
-                    "spaced": spaced,
+                    "spacing_state": spacing_state,
                 })
             return {"tokens": tokens}
         except Exception as e:

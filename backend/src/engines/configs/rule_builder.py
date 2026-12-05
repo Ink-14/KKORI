@@ -355,6 +355,10 @@ class RuleBuilder:
     def if_not_spaced(self):
         self._set_space(SpacingRule.ATTACHED)
         return self
+
+    def if_overlapped(self):
+        self._set_space(SpacingRule.OVERLAPPED)
+        return self
     
     def context(self):
         if not self.steps:

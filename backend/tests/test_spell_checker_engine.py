@@ -8,7 +8,7 @@ from src.models.interface import Tag, SpellError, SpellErrorType
 from src.engines.spell_checker import SpellChecker
 from src.engines.configs.rule import SPELL_CHECK_RULES
 from src.engines.configs.rule_builder import *
-from tests.helpers import build_tokens
+from tests.helpers import build_tokens, DummyToken
 
 # ── 헬퍼 ──
 
@@ -74,6 +74,57 @@ class TestSpacing:
         tokens = build_tokens(("A", Tag.일반명사), ("B", Tag.일반명사))
         errors = list(self.checker.check(tokens))
         assert all(e.error_message != "spaced 오류" for e in errors)
+
+    @pytest.mark.parametrize("start,end,expected", [
+        (3, 4, {"any", "spaced"}),
+        (2, 3, {"any", "attached"}),
+        (1, 3, {"any", "overlapped"}),  # 부분 겹침
+        (0, 2, {"any", "overlapped"}),  # 동일 범위 (축약형)
+        (1, 2, {"any", "overlapped"}),  # 이전 토큰 안에 포함
+    ])
+    def test_spacing_states_single_and_batch(self, start, end, expected):
+        checker = SpellChecker()
+        checker.add_rule_from_list([
+            *rule().form("A").form("B").msg("any").build(),
+            *rule().form("A").form("B").if_spaced().msg("spaced").build(),
+            *rule().form("A").form("B").if_not_spaced().msg("attached").build(),
+            *rule().form("A").form("B").if_overlapped().msg("overlapped").build(),
+        ])
+        tokens = [DummyToken("A", Tag.일반명사, 0, 2),
+                  DummyToken("B", Tag.일반명사, start, end)]
+        single = list(checker.check(tokens))
+        assert {e.error_message for e in single} == expected
+        assert all(e.start_index == 0 and e.end_index == end for e in single)
+        for errors in checker.check_batch([tokens, tokens]):
+            assert set(errors) == set(single)
+
+    @pytest.mark.parametrize("start", [0, 5])
+    def test_overlapped_does_not_match_at_bos(self, start):
+        checker = SpellChecker()
+        checker.add_rule_from_list([
+            *rule().form("A").if_overlapped().msg("overlapped").build(),
+        ])
+        tokens = [DummyToken("A", Tag.일반명사, start, start + 1)]
+        assert_empty(list(checker.check(tokens)))
+        assert checker.check_batch([tokens]) == [[]]
+
+    def test_overlapped_matches_rule_start_mid_sentence(self):
+        checker = SpellChecker()
+        checker.add_rule_from_list([
+            *rule().form("B").if_overlapped().msg("overlapped").build(),
+        ])
+        tokens = [DummyToken("A", Tag.일반명사, 0, 2),
+                  DummyToken("B", Tag.일반명사, 1, 2)]
+        assert_found(list(checker.check(tokens)), "overlapped", 1, 2)
+
+    def test_overlapped_context_preserves_error_span(self):
+        checker = SpellChecker()
+        checker.add_rule_from_list([
+            *rule().form("A").form("B").if_overlapped().context().msg("context").build(),
+        ])
+        tokens = [DummyToken("A", Tag.일반명사, 0, 2),
+                  DummyToken("B", Tag.일반명사, 1, 3)]
+        assert_found(list(checker.check(tokens)), "context", 0, 2)
 
 
 # ── BOS spacing ──

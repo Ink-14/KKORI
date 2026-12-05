@@ -184,6 +184,17 @@ class TestSpacing:
         with pytest.raises(ValueError):
             rule().if_not_spaced()
 
+    def test_if_overlapped_applies_to_last_step(self):
+        builder = rule().form("A").form("B")
+        assert builder.if_overlapped() is builder
+        steps = builder.msg("x").build()[0][0]
+        assert steps[0][1] == SpacingRule.ANY
+        assert steps[1][1] == SpacingRule.OVERLAPPED
+
+    def test_if_overlapped_without_step_raises(self):
+        with pytest.raises(ValueError):
+            rule().if_overlapped()
+
 
 # ── optional ──
 

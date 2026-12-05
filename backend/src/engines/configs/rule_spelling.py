@@ -4608,7 +4608,7 @@ _MIF = [
 
     *rule().id("MIF_~려가다시피")
     .tags(TagGroup.용언)
-    .tag_form(Tag.연결어미, "어다가").if_not_spaced()
+    .tag_form(Tag.연결어미, "어다가")
     .tag_form(Tag.의존명사, "시").if_not_spaced()
     .tag_form(Tag.일반명사, "피").if_not_spaced()
     .msg('\'merge(({dform[0]}, {dtag[0]}), ("어", "연결어미"))가다시피\'의 오타가 아닌가요?').build(),

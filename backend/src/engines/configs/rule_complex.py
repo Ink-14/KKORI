@@ -36,7 +36,7 @@ _SPELLING_SPACING = [
 
     *rule().id("COMPLEX_때_오타+띄어쓰기")
     .NOT(tag_form(Tag.동사, "쓰"))
-    .tag_form(Tag.관형사형전성어미, "ᆯ").if_not_spaced().context()
+    .tag_form(Tag.관형사형전성어미, "ᆯ").context()
     .form("떄")
     .msg("'merge(({dform[0]}, {dtag[0]}), (\"ᆯ\", \"관형사형전성어미\")) 때'의 오타가 아닌가요?").build(),
 

@@ -128,6 +128,11 @@
   table.token-table tr:hover td { background: var(--accent-bg); }
   .tag   { font-weight: 600; color: var(--accent); }
   .spaced { color: var(--danger); font-size: 11px; font-weight: 500; }
+  .spacing-state { font-size: 12px; font-weight: 600; }
+  .spacing-bos { color: #475569; }
+  .spacing-space { color: #b45309; }
+  .spacing-attached { color: #047857; }
+  .spacing-overlapped { color: #7c3aed; }
 
   /* ── 맞춤법 검사: 하이라이트 미리보기 ── */
   .spell-preview {
@@ -708,12 +713,12 @@ function renderTokenTable(tokens, detailed) {
   }
   let headers, rows, tagCol;
   if (detailed) {
-    headers = ['#', 'form', 'len', 'tag', 'raw_form', 'lemma', 'oov', 'spaced'];
+    headers = ['#', 'form', 'len', 'tag', 'raw_form', 'lemma', 'oov', '공백 상태'];
     tagCol = 3;
     rows = tokens.map(t => [
       t.i, t.form, t.len, t.tag, t.raw_form, t.lemma,
       t.oov ? '<span class="spaced">OOV</span>' : '',
-      t.spaced ? '<span class="spaced">공백 있음</span>' : ''
+      '<span class="spacing-state spacing-' + t.spacing_state.toLowerCase() + '">' + t.spacing_state + '</span>'
     ]);
   } else {
     headers = ['#', 'form (base_form)', 'tag'];
@@ -1723,7 +1728,7 @@ function tagOptions(selected) {
   ).join('');
 }
 function spacingOptions(sel) {
-  return [['ANY', '간격 무관'], ['SPACED', 'if_spaced'], ['ATTACHED', 'if_not_spaced']]
+  return [['ANY', '간격 무관'], ['SPACED', 'if_spaced'], ['ATTACHED', 'if_not_spaced'], ['OVERLAPPED', 'if_overlapped']]
     .map(pair => '<option value="' + pair[0] + '"' + (pair[0] === sel ? ' selected' : '') + '>' + pair[1] + '</option>')
     .join('');
 }
@@ -1851,6 +1856,7 @@ function stepToCode(s) {
   }
   if (s.spacing === 'SPACED') call += '.if_spaced()';
   else if (s.spacing === 'ATTACHED') call += '.if_not_spaced()';
+  else if (s.spacing === 'OVERLAPPED') call += '.if_overlapped()';
   if (s.opt) call += '.opt()';
   if (s.context) call += '.context()';
   return call;

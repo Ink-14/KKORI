@@ -10,11 +10,13 @@ class SpacingRule(Enum):
     Args:
         SPACED: 띄어져 있는 상태.
         ATTACHED: 붙어 있는 상태.
+        OVERLAPPED: 이전 토큰과 범위가 겹치는 상태.
         ANY: 아무 상태나 허용.
     """
     ANY = 0
     SPACED = 1
     ATTACHED = 2
+    OVERLAPPED = 3
 
 @dataclass(frozen=True, slots=True)
 class Condition(ABC):

@@ -982,18 +982,18 @@ _NNB = [
     .msg("'데'를 앞 말과 띄어 써야 합니다.").build(),
     
     *rule().id("NNB_데_동사_2_띄어쓰기")
-    .tag_form(Tag.연결어미, "ᆫ데").if_not_spaced()
+    .tag_form(Tag.연결어미, "ᆫ데")
     .tag(Tag.일반부사).opt().context()
     .AND(tag(Tag.동사), forms({"비하", "반하", "더하", "써먹", "거슬리", "쓰", "망설이", "앞장서"})).context()
     .msg("'데'를 앞 말과 띄어 써야 합니다.").build(),
 
-    *rule().id("NNB_데_동사_띄어쓰기_SUPPRESS").sup_all()
-    .tag_form(Tag.동사, "하").context()
-    .tag_form(Tag.관형사형전성어미, "ᆫ")
-    .tag_form(Tag.의존명사, "데").if_not_spaced()
-    .tag(Tag.일반부사).opt().context()
-    .tag_form(Tag.동사, "더하").context()
-    .tag_form(Tag.연결어미, "며").build(),    
+        *rule().id("NNB_데_동사_띄어쓰기_SUPPRESS").sup(2)
+        .tag_form(Tag.동사, "하").context()
+        .tag_form(Tag.관형사형전성어미, "ᆫ")
+        .tag_form(Tag.의존명사, "데").if_not_spaced()
+        .tag(Tag.일반부사).opt().context()
+        .tag_form(Tag.동사, "더하").context()
+        .tag_form(Tag.연결어미, "며").build(),    
 
     *rule().id("NNB_데_동사규칙활용_띄어쓰기")
     .tag(Tag.관형사형전성어미)
@@ -8177,7 +8177,7 @@ _XSV = [
     .tags({Tag.동사, Tag.동사불규칙활용, Tag.동사규칙활용, Tag.형용사, Tag.형용사불규칙활용, Tag.형용사규칙활용, Tag.형용사파생접미사, Tag.형용사파생접미사규칙활용, Tag.형용사파생접미사불규칙활용})
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.보조용언, "지").if_spaced()
-    .any().if_not_spaced().context()
+    .any().context()
     .msg("'merge(({dform[0]}, {dtag[0]}), (\"어\", \"연결어미\"), (\"지\", \"보조용언\"), (\"다\", \"종결어미\"))'로 붙여 써야 합니다.").build(),
     
         *rule().id("XSV_어지다_붙여쓰기_SUPPRESS").sup(2)

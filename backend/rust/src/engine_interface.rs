@@ -112,6 +112,7 @@ pub enum SpacingRule {
     ANY = 0,
     SPACED,
     ATTACHED,
+    OVERLAPPED,
 }
 
 pub static TAG2IDX: phf::Map<&'static str, u8> = phf_map! {
