@@ -72,7 +72,7 @@ def make_pre_analyzed_dict_list_with_span(dictionary_file_name: Path) -> list[Pr
 				start = int(rest[i + 2])
 				end = int(rest[i + 3])
 
-				if not (0 <= start < end <= len(word)):
+				if not (0 <= start <= end <= len(word)):
 					raise ValueError(f"Invalid span [{start}, {end}) for {form!r} in {word!r}: {row}")
 				analyzed.append((form, tag, start, end))
 

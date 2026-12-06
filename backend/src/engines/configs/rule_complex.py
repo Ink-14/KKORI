@@ -123,6 +123,11 @@ _SPELLING_SPACING = [
     .tag_form(Tag.일반명사, "쯔음").if_spaced()
     .msg("'쯤'이 올바른 표현입니다. 또한 앞 말과 붙여 써야 합니다.").build(),
 
+    *rule().id("COMPLEX_쯤 REP+띄어쓰기_2")
+    .tags({Tag.일반명사, Tag.의존명사, Tag.숫자, Tag.일련번호})
+    .tag_form(Tag.일반명사, "쯔음").if_spaced()
+    .msg("'쯤'이 올바른 표현입니다. 또한 앞 말과 붙여 써야 합니다.").build(),
+
     *rule().id("COMPLEX_쯤 REP+띄어쓰기_예외").rank(1)
     .tag(Tag.주격조사).context()
     .tag(Tag.숫자).context()
@@ -170,7 +175,26 @@ _SPELLING_SPACING = [
     .tag_form(Tag.의존명사, "채").if_not_spaced()
     .tag_form(Tag.동사, "하").if_not_spaced().context()
     .msg("'체하다'의 오타가 아닌가요? 또한 '체하다'든, '채'든 앞 말과 띄어 써야 합니다.").build(),
-    
+
+    *rule().id("COMPLEX_채_REP+띄어쓰기")
+    .tag(Tag.관형사형전성어미)
+    .tag_form(Tag.의존명사, "체").if_not_spaced()
+    .tag(Tag.동사).context()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.보조용언, "있").context()
+    .tag_form(Tag.명사형전성어미, "음").context()
+    .tag(Tag.목적격조사).context()
+    .msg("'그대로'의 의미인 경우 '채'가 올바른 표현입니다. 또한 앞 말과 띄어 써야 합니다.").build(),
+
+    *rule().id("COMPLEX_채_REP+띄어쓰기_2")
+    .tag_form(Tag.연결어미, "지").context()
+    .tag_form(Tag.보조용언, "않").context()
+    .tag_form(Tag.관형사형전성어미, "은")
+    .tag_form(Tag.의존명사, "체").if_not_spaced()
+    .tag(Tag.일반명사).context()
+    .tags({Tag.동사파생접미사, Tag.관형격조사}).context()
+    .msg("'채'가 올바른 표현입니다. 또한 앞 말과 띄어 써야 합니다.").build(),
+
     *rule().id("COMPLEX_헤쳐 나가다 REP+띄어쓰기")
     .tag_form(Tag.동사, "해치")
     .tag_form(Tag.연결어미, "어")
@@ -333,6 +357,12 @@ _SPELLING_SPACING = [
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.동사, "들어가")
     .msg("'흘러'의 오타가 아닌가요? 또한 '흘러들어 가다'로 띄어 써야 합니다.").build(),
+    
+    *rule().id("COMPLEX_가려져 버리다_MIF+띄어쓰기")
+    .tag_form(Tag.동사, "가리")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "저버리").if_not_spaced()
+    .msg("'가려져 버리다'의 오타가 아닌가요?").build(),
 ]
 
 COMPLEX_LOANWORD = [
