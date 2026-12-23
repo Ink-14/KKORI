@@ -25,28 +25,24 @@ impl Transition {
     }
 }
 
-struct RuleNode {
+struct TransitionTable {
     tag_transitions: FxHashMap<u8, Vec<usize>>,
     form_transitions: FxHashMap<u32, Vec<usize>>,
     form_and_tag_transitions: FxHashMap<u32, Vec<usize>>,
     batchim_transitions: Option<Box<[Option<Vec<usize>>; 29]>>,
     any_batchim_transitions: Vec<usize>,
     fallback_transitions: Vec<usize>,
-
-    match_id: Option<u32>,
 }
 
-impl RuleNode {
+impl TransitionTable {
     fn new() -> Self {
-        RuleNode {
+        TransitionTable {
             tag_transitions: FxHashMap::default(),
             form_transitions: FxHashMap::default(),
             form_and_tag_transitions: FxHashMap::default(),
             batchim_transitions: None,
             any_batchim_transitions: Vec::new(),
             fallback_transitions: Vec::new(),
-
-            match_id: None,
         }
     }
 
@@ -99,6 +95,24 @@ impl RuleNode {
         }
     }
 
+    // Public map capacity approximates entry storage; Vec headers are in entries/slots.
+    // Excludes hash control bytes and allocator overhead.
+    fn estimated_heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        fn map_bytes<K>(map: &FxHashMap<K, Vec<usize>>) -> usize {
+            map.capacity() * size_of::<(K, Vec<usize>)>()
+                + map.values().map(|v| v.capacity() * size_of::<usize>()).sum::<usize>()
+        }
+        map_bytes(&self.tag_transitions)
+            + map_bytes(&self.form_transitions)
+            + map_bytes(&self.form_and_tag_transitions)
+            + self.batchim_transitions.as_ref().map_or(0, |arr| {
+                size_of::<[Option<Vec<usize>>; 29]>()
+                    + arr.iter().flatten().map(|v| v.capacity() * size_of::<usize>()).sum::<usize>()
+            })
+            + (self.any_batchim_transitions.capacity() + self.fallback_transitions.capacity()) * size_of::<usize>()
+    }
+
     fn shrink_to_fit(&mut self) {
         for v in self.tag_transitions.values_mut() {
             v.shrink_to_fit();
@@ -144,6 +158,31 @@ impl RuleNode {
 }
 
 #[derive(Clone, Copy)]
+enum Outgoing {
+    Empty,
+    One(usize),
+    Many(usize),
+}
+
+struct RuleNode {
+    match_id: Option<u32>,
+    outgoing: Outgoing,
+}
+
+impl RuleNode {
+    fn new() -> Self {
+        Self { match_id: None, outgoing: Outgoing::Empty }
+    }
+
+    // No allocation; Many retains the original bucket traversal order.
+    fn iter_all_transitions<'a>(&'a self, tables: &'a [TransitionTable]) -> impl Iterator<Item = &'a usize> {
+        let one = match &self.outgoing { Outgoing::One(ti) => Some(ti), _ => None };
+        let many = match self.outgoing { Outgoing::Many(ti) => Some(&tables[ti]), _ => None };
+        one.into_iter().chain(many.into_iter().flat_map(TransitionTable::iter_all_transitions))
+    }
+}
+
+#[derive(Clone, Copy)]
 struct RuleError {
     match_id: u32,
     start_token_idx: u32,
@@ -164,6 +203,7 @@ impl From<RuleError> for (u32, u32, u32) {
 pub struct RuleCheckerBuilder {
     nodes: Vec<RuleNode>,
     transitions: Vec<Transition>,
+    tables: Vec<TransitionTable>,
     form_map: FxHashMap<String, u32>,
     lemma_map: FxHashMap<String, u16>,
     english_batchim: FxHashMap<String, u8>,
@@ -176,6 +216,7 @@ impl RuleCheckerBuilder {
         let mut builder = RuleCheckerBuilder {
             nodes: Vec::new(),
             transitions: Vec::new(),
+            tables: Vec::new(),
             form_map: FxHashMap::default(),
             lemma_map: FxHashMap::default(),
             english_batchim: FxHashMap::default(),
@@ -228,12 +269,14 @@ impl RuleCheckerBuilder {
 
         let mut nodes = std::mem::take(&mut self.nodes);
         let mut transitions = std::mem::take(&mut self.transitions);
+        let mut tables = std::mem::take(&mut self.tables);
         let mut form_dict = std::mem::take(&mut self.form_map);
         let mut lemma_dict = std::mem::take(&mut self.lemma_map);
 
-        for node in &mut nodes {
-            node.shrink_to_fit();
+        for table in &mut tables {
+            table.shrink_to_fit();
         }
+        tables.shrink_to_fit();
         nodes.shrink_to_fit();
         transitions.shrink_to_fit();
         for closure in &mut optional_closure {
@@ -251,6 +294,7 @@ impl RuleCheckerBuilder {
         RuleChecker {
             nodes,
             transitions,
+            tables,
             optional_closure,
             eof_closure,
             bos_epsilon,
@@ -269,7 +313,16 @@ impl RuleCheckerBuilder {
     }
 
     fn get_or_create_next_node(&mut self, node_idx: usize, cond: Condition, spacing: SpacingRule, is_optional: bool, is_context: bool) -> usize {
-        let existing = self.nodes[node_idx].find_transition(&self.transitions, &cond, &spacing, is_optional, is_context);
+        let existing = match self.nodes[node_idx].outgoing {
+            Outgoing::Empty => None,
+            Outgoing::One(ti) => {
+                let t = &self.transitions[ti];
+                (t.condition == cond && t.spacing_rule == spacing
+                    && t.is_optional == is_optional && t.is_context == is_context).then_some(ti)
+            }
+            Outgoing::Many(table_idx) => self.tables[table_idx].find_transition(
+                &self.transitions, &cond, &spacing, is_optional, is_context),
+        };
 
         if let Some(trans_idx) = existing {
             return self.transitions[trans_idx].target_node;
@@ -278,7 +331,21 @@ impl RuleCheckerBuilder {
         let next_node_idx = self.add_node();
         let trans_idx = self.transitions.len();
         self.transitions.push(Transition::new(cond.clone(), next_node_idx, spacing, is_optional, is_context));
-        self.nodes[node_idx].add_transition_idx(cond, trans_idx);
+        self.nodes[node_idx].outgoing = match self.nodes[node_idx].outgoing {
+            Outgoing::Empty => Outgoing::One(trans_idx),
+            Outgoing::One(old_idx) => {
+                let mut table = TransitionTable::new();
+                table.add_transition_idx(self.transitions[old_idx].condition.clone(), old_idx);
+                table.add_transition_idx(cond, trans_idx);
+                let table_idx = self.tables.len();
+                self.tables.push(table);
+                Outgoing::Many(table_idx)
+            }
+            Outgoing::Many(table_idx) => {
+                self.tables[table_idx].add_transition_idx(cond, trans_idx);
+                Outgoing::Many(table_idx)
+            }
+        };
         next_node_idx
     }
 
@@ -295,7 +362,7 @@ impl RuleCheckerBuilder {
             seen[node_idx] = stamp;
             closure.push(node_idx);
 
-            for &trans_idx in self.nodes[node_idx].iter_all_transitions() {
+            for &trans_idx in self.nodes[node_idx].iter_all_transitions(&self.tables) {
                 let trans = &self.transitions[trans_idx];
 
                 if trans.is_optional {
@@ -330,7 +397,7 @@ impl RuleCheckerBuilder {
             let mut queue: VecDeque<usize> = VecDeque::from([node_idx]);
 
             while let Some(current) = queue.pop_front() {
-                for &trans_idx in self.nodes[current].iter_all_transitions() {
+                for &trans_idx in self.nodes[current].iter_all_transitions(&self.tables) {
                     let trans = &self.transitions[trans_idx];
                     let is_not_any = matches!(&trans.condition, Condition::Not(_))
                         && trans.spacing_rule == SpacingRule::ANY
@@ -353,7 +420,7 @@ impl RuleCheckerBuilder {
         let mut result: FxHashSet<usize> = FxHashSet::default();
         let mut queue: VecDeque<usize> = VecDeque::new();
 
-        for &trans_idx in self.nodes[ROOT].iter_all_transitions() {
+        for &trans_idx in self.nodes[ROOT].iter_all_transitions(&self.tables) {
             let trans = &self.transitions[trans_idx];
             if matches!(&trans.condition, Condition::Not(_))
                 && trans.spacing_rule == SpacingRule::ANY
@@ -365,7 +432,7 @@ impl RuleCheckerBuilder {
         }
 
         while let Some(current) = queue.pop_front() {
-            for &trans_idx in self.nodes[current].iter_all_transitions() {
+            for &trans_idx in self.nodes[current].iter_all_transitions(&self.tables) {
                 let trans = &self.transitions[trans_idx];
                 if matches!(&trans.condition, Condition::Not(_))
                     && trans.spacing_rule == SpacingRule::ANY
@@ -515,6 +582,7 @@ struct Cursor {
 pub struct RuleChecker {
     nodes: Vec<RuleNode>,
     transitions: Vec<Transition>,
+    tables: Vec<TransitionTable>,
     optional_closure: Vec<Vec<usize>>,
     eof_closure: Vec<Vec<usize>>,
     bos_epsilon: Vec<usize>,
@@ -578,20 +646,57 @@ impl RuleChecker {
         }))
     }
 
+    /// Diagnostic snapshot. Graph estimate covers arena capacities and table-owned heap
+    /// buffers only, excluding closures, dictionaries, Condition-owned allocations,
+    /// Python objects, allocator overhead and hash control bytes; it is not RSS.
     pub fn stats(&self) -> RuleCheckerStats {
-        let root = &self.nodes[ROOT];
+        use std::mem::size_of;
+        let mut root_counts = [0; 6];
+        match self.nodes[ROOT].outgoing {
+            Outgoing::Empty => {}
+            Outgoing::One(ti) => {
+                let bucket = match self.transitions[ti].condition {
+                    Condition::Tag(_) => 0,
+                    Condition::Form(_) => 1,
+                    Condition::FormTag(_) => 2,
+                    Condition::Batchim(_) => 3,
+                    Condition::AnyBatchim => 4,
+                    _ => 5,
+                };
+                root_counts[bucket] = 1;
+            }
+            Outgoing::Many(table_idx) => {
+                let table = &self.tables[table_idx];
+                // First four fields count occupied keys/slots, last two count transitions.
+                root_counts = [table.tag_transitions.len(), table.form_transitions.len(),
+                    table.form_and_tag_transitions.len(),
+                    table.batchim_transitions.as_deref().map_or(0, |arr| arr.iter().flatten().count()),
+                    table.any_batchim_transitions.len(), table.fallback_transitions.len()];
+            }
+        }
+        let mut distribution = [0; 3];
+        for node in &self.nodes {
+            distribution[match node.outgoing {
+                Outgoing::Empty => 0, Outgoing::One(_) => 1, Outgoing::Many(_) => 2,
+            }] += 1;
+        }
+        let node_arena_bytes = self.nodes.capacity() * size_of::<RuleNode>();
+        let transition_arena_bytes = self.transitions.capacity() * size_of::<Transition>();
+        let table_arena_bytes = self.tables.capacity() * size_of::<TransitionTable>();
+        let estimated_table_heap_bytes = self.tables.iter().map(TransitionTable::estimated_heap_bytes).sum::<usize>();
         RuleCheckerStats {
             total_nodes: self.nodes.len(),
             total_transitions: self.transitions.len(),
-            root_tag_transitions: root.tag_transitions.len(),
-            root_form_transitions: root.form_transitions.len(),
-            root_form_and_tag_transitions: root.form_and_tag_transitions.len(),
-            root_batchim_transitions: root.batchim_transitions
-                .as_deref()
-                .map(|arr| arr.iter().filter(|s| s.is_some()).count())
-                .unwrap_or(0),
-            root_any_batchim_transitions: root.any_batchim_transitions.len(),
-            root_fallback_transitions: root.fallback_transitions.len(),
+            root_tag_transitions: root_counts[0],
+            root_form_transitions: root_counts[1],
+            root_form_and_tag_transitions: root_counts[2],
+            root_batchim_transitions: root_counts[3],
+            root_any_batchim_transitions: root_counts[4],
+            root_fallback_transitions: root_counts[5],
+            empty_nodes: distribution[0], one_nodes: distribution[1], many_nodes: distribution[2],
+            transition_table_count: self.tables.len(),
+            node_arena_bytes, transition_arena_bytes, table_arena_bytes, estimated_table_heap_bytes,
+            estimated_graph_bytes: node_arena_bytes + transition_arena_bytes + table_arena_bytes + estimated_table_heap_bytes,
         }
     }
 }
@@ -656,7 +761,7 @@ impl RuleChecker {
 
         // 동일 노드에 여러 커서가 도달하면 가장 늦은 시작점만 유지 (최단 매치 우선).
         // 루프 종료 후 남은 커서에 대해 EOF closure로 확장해 출력 수집.
-        
+
         #[derive(PartialEq)]
         enum SpacingState { Bos, Spaced, Attached, Overlapped }
         if tokens.is_empty() { return Vec::new(); }
@@ -707,40 +812,51 @@ impl RuleChecker {
                     }
                 }
 
-                // 2-B: 후보 전이 수집
-                candidates.clear();
-
-                if let Some(trans_indices) = node.tag_transitions.get(&token.tag()) {
-                    candidates.extend_from_slice(trans_indices);
-                }
-                if token.form() > 0 {
-                    if let Some(trans_indices) = node.form_transitions.get(&token.form()) {
-                        candidates.extend_from_slice(trans_indices);
+                // One uses direct condition evaluation, without an index or candidate buffer.
+                let matching: &[usize] = match &node.outgoing {
+                    Outgoing::Empty => continue,
+                    Outgoing::One(ti) => {
+                        if !self.transitions[*ti].condition.check_match(token) { continue; }
+                        std::slice::from_ref(ti)
                     }
-                    if let Some(trans_indices) = node.form_and_tag_transitions.get(&token.form_tag) {
-                        candidates.extend_from_slice(trans_indices);
-                    }
-                }
-                if token.batchim > 0 {
-                    if let Some(arr) = &node.batchim_transitions {
-                        if let Some(trans_indices) = &arr[token.batchim as usize] {
+                    Outgoing::Many(table_idx) => {
+                        let table = &self.tables[*table_idx];
+                        candidates.clear();
+                        if let Some(trans_indices) = table.tag_transitions.get(&token.tag()) {
                             candidates.extend_from_slice(trans_indices);
                         }
+                        if token.form() > 0 {
+                            if let Some(trans_indices) = table.form_transitions.get(&token.form()) {
+                                candidates.extend_from_slice(trans_indices);
+                            }
+                            if let Some(trans_indices) = table.form_and_tag_transitions.get(&token.form_tag) {
+                                candidates.extend_from_slice(trans_indices);
+                            }
+                        }
+                        if token.batchim > 0 {
+                            if let Some(arr) = &table.batchim_transitions {
+                                if let Some(trans_indices) = &arr[token.batchim as usize] {
+                                    candidates.extend_from_slice(trans_indices);
+                                }
+                            }
+                            if token.batchim > 1 {
+                                candidates.extend_from_slice(&table.any_batchim_transitions);
+                            }
+                        }
+
+                        for &trans_idx in &table.fallback_transitions {
+                            let trans = &self.transitions[trans_idx];
+                            if trans.condition.check_match(token) {
+                                candidates.push(trans_idx);
+                            }
+                        }
+
+                        &candidates
                     }
-                    if token.batchim > 1 {
-                        candidates.extend_from_slice(&node.any_batchim_transitions);
-                    }
-                }
-                
-                for &trans_idx in &node.fallback_transitions {
-                    let trans = &self.transitions[trans_idx];
-                    if trans.condition.check_match(token) {
-                        candidates.push(trans_idx);
-                    }
-                }
+                };
 
                 // 2-C: spacing 필터 + next_cursors 업데이트
-                for &trans_idx in &candidates {
+                for &trans_idx in matching {
                     let trans = &self.transitions[trans_idx];
 
                     match (&trans.spacing_rule, &spacing_state) {
@@ -851,6 +967,15 @@ impl RuleChecker {
 #[pyclass]
 #[derive(Clone)]
 pub struct RuleCheckerStats {
+    #[pyo3(get)] pub empty_nodes: usize,
+    #[pyo3(get)] pub one_nodes: usize,
+    #[pyo3(get)] pub many_nodes: usize,
+    #[pyo3(get)] pub transition_table_count: usize,
+    #[pyo3(get)] pub node_arena_bytes: usize,
+    #[pyo3(get)] pub transition_arena_bytes: usize,
+    #[pyo3(get)] pub table_arena_bytes: usize,
+    #[pyo3(get)] pub estimated_table_heap_bytes: usize,
+    #[pyo3(get)] pub estimated_graph_bytes: usize,
     #[pyo3(get)] pub total_nodes: usize,
     #[pyo3(get)] pub total_transitions: usize,
     #[pyo3(get)] pub root_tag_transitions: usize,
@@ -865,11 +990,79 @@ pub struct RuleCheckerStats {
 impl RuleCheckerStats {
     fn __repr__(&self) -> String {
         format!(
-            "RuleCheckerStats(nodes={}, transitions={}, root[tag={}, form={}, tag+form={}, batchim={}, any_batchim={}, fallback={}])",
+            "RuleCheckerStats(nodes={}, transitions={}, empty={}, one={}, many={}, tables={}, estimated_graph_bytes={}, root[tag={}, form={}, tag+form={}, batchim={}, any_batchim={}, fallback={}])",
             self.total_nodes, self.total_transitions,
+            self.empty_nodes, self.one_nodes, self.many_nodes, self.transition_table_count, self.estimated_graph_bytes,
             self.root_tag_transitions, self.root_form_transitions,
             self.root_form_and_tag_transitions, self.root_batchim_transitions,
             self.root_any_batchim_transitions, self.root_fallback_transitions,
         )
+    }
+}
+
+#[cfg(test)]
+mod storage_tests {
+    use super::*;
+    use std::mem::size_of;
+
+    #[test]
+    fn reuse_promotion_and_all_transition_identity_fields() {
+        let mut b = RuleCheckerBuilder::new();
+        let a = b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, false, false);
+        assert_eq!(a, b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, false, false));
+        assert!(matches!(b.nodes[ROOT].outgoing, Outgoing::One(0)));
+        assert!(b.tables.is_empty());
+        b.get_or_create_next_node(ROOT, Condition::Tag(2), SpacingRule::ANY, false, false);
+        b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::SPACED, false, false);
+        b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, true, false);
+        b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, false, true);
+        assert_eq!(a, b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, false, false));
+        assert_eq!(b.tables.len(), 1);
+        let mut indices: Vec<_> = b.nodes[ROOT].iter_all_transitions(&b.tables).copied().collect();
+        indices.sort_unstable();
+        assert_eq!(indices, vec![0, 1, 2, 3, 4]);
+        let c = b.build();
+        assert!(b.nodes.is_empty() && b.transitions.is_empty() && b.tables.is_empty());
+        assert_eq!(c.tables.len(), 1);
+        assert_eq!(c.stats().root_tag_transitions, 2); // keys, not five transitions
+    }
+
+    #[test]
+    fn table_heap_counts_capacity_and_box_slots_without_duplicate_headers() {
+        let mut table = TransitionTable::new();
+        assert_eq!(table.estimated_heap_bytes(), 0);
+        table.tag_transitions.insert(1, Vec::with_capacity(11));
+        table.form_transitions.insert(2, Vec::with_capacity(13));
+        table.form_and_tag_transitions.insert(3, Vec::with_capacity(17));
+        table.batchim_transitions = Some(Box::new(std::array::from_fn(|_| None)));
+        table.batchim_transitions.as_mut().unwrap()[28] = Some(Vec::with_capacity(19));
+        table.any_batchim_transitions.reserve_exact(23);
+        table.fallback_transitions.reserve_exact(29);
+        // All buffers have len=0: a length-based estimate would miss them.
+        let entries = table.tag_transitions.capacity() * size_of::<(u8, Vec<usize>)>()
+            + (table.form_transitions.capacity() + table.form_and_tag_transitions.capacity())
+                * size_of::<(u32, Vec<usize>)>();
+        assert_eq!(table.estimated_heap_bytes(), entries
+            + size_of::<[Option<Vec<usize>>; 29]>()
+            + (11 + 13 + 17 + 19 + 23 + 29) * size_of::<usize>());
+    }
+
+    #[test]
+    fn graph_arenas_use_reserved_capacity() {
+        let mut b = RuleCheckerBuilder::new();
+        b.get_or_create_next_node(ROOT, Condition::Tag(1), SpacingRule::ANY, false, false);
+        let mut c = b.build();
+        c.nodes.reserve_exact(10);
+        c.transitions.reserve_exact(20);
+        c.tables.reserve_exact(3);
+        let stats = c.stats();
+        assert_eq!(stats.node_arena_bytes, c.nodes.capacity() * size_of::<RuleNode>());
+        assert_eq!(stats.transition_arena_bytes, c.transitions.capacity() * size_of::<Transition>());
+        assert_eq!(stats.table_arena_bytes, c.tables.capacity() * size_of::<TransitionTable>());
+        assert_eq!(stats.estimated_table_heap_bytes, 0);
+        assert_eq!(stats.estimated_graph_bytes,
+            stats.node_arena_bytes + stats.transition_arena_bytes + stats.table_arena_bytes);
+        assert_eq!(stats.empty_nodes + stats.one_nodes + stats.many_nodes, stats.total_nodes);
+        assert_eq!(stats.transition_table_count, stats.many_nodes);
     }
 }

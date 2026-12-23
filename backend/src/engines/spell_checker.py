@@ -345,10 +345,22 @@ class SpellChecker:
 
     def stats(self) -> RuleCheckerStats:
         """
-        디버깅용.
+        Rust RuleCheckerStats 객체를 반환한다 (읽기 전용 진단 필드).
 
-        Returns:
-            RuleCheckerStats: 체커의 노드 분포.
+        empty_nodes/one_nodes/many_nodes는 전이 수에 따른 노드 분포이고,
+        transition_table_count는 Many 노드가 소유한 테이블 수다.
+        기존 root_* 필드 중 tag/form/form_and_tag/batchim은 키/슬롯 개수,
+        any_batchim/fallback은 전이 개수다.
+
+        *_arena_bytes는 각 아레나의 capacity × 원소 크기다.
+        estimated_table_heap_bytes는 테이블의 맵 엔트리, 전이 번호 Vec의
+        capacity, boxed batchim 배열과 슬롯 Vec 버퍼의 근사치다.
+        estimated_graph_bytes는 세 아레나와 테이블 힙 추정치의 합이다.
+        closure, 사전, Condition 내부 힙, Python 객체, allocator 오버헤드,
+        해시맵 제어 영역은 제외하므로 RSS나 체커 전체 메모리가 아니다.
+        메모리 계산은 stats 호출 시에만 수행한다.
+
+        이 호출도 lazy build를 수행하므로 이후 규칙을 추가할 수 없다.
         """
         self._ensure_built()
         assert self._checker is not None
