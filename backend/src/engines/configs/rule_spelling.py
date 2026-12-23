@@ -234,6 +234,11 @@ _OM = [
     .tag_form(Tag.형용사파생접미사규칙활용, "스럽")
     .tag_form(Tag.관형사형전성어미, "ᆫ")
     .msg("'~스러운'을 '스런'으로 줄여 쓸 수 없습니다.").build(),
+
+    *rule().id("OM_스러운_2")
+    .AND(tag(Tag.형용사규칙활용), batchim("ᆸ"))
+    .tag_form(Tag.관형사형전성어미, "ᆫ")
+    .msg("'~스러운'을 '스런'으로 줄여 쓸 수 없습니다.").build(),
     
     *rule().id("OM_즐건")
     .tag_form(Tag.형용사규칙활용, "즐겁")
@@ -466,6 +471,15 @@ _ADD = [
     .tag_form(Tag.동사파생접미사, "이")
     .tag_form(Tag.관형사형전성어미, "는")
     .msg("'띄는'이 올바른 표현입니다.").build(),
+
+    *rule().id("ADD_놔두다")
+    .tag_form(Tag.동사, "놨두")
+    .msg("'놔두다'가 올바른 표현입니다.").build(),
+
+    *rule().id("ADD_면서")
+    .AND(tags(TagGroup.용언), batchim("ᆯ"))
+    .tag_form(Tag.연결어미, "으면서")
+    .msg('\'merge(({dform[0]}, {dtag[0]}), ("면서", "연결어미"))\'가 올바른 표현입니다.').build(),
 ]
 
 _REP = [
@@ -508,7 +522,7 @@ _REP = [
     .msg("'로서'가 올바른 표현입니다.")
     .detail("'로서'는 자격, '로써'는 수단을 나타냅니다. '선생으로서의 의무'는 선생이라는 위치를 의미하므로 '로서'를 사용하여야 합니다. '매로써 학생들을 다스렸다'는 '매를 이용해서'를 의미하므로 '로써'를 사용하여야 합니다.").build(),
 
-    *rule().id("REP_으로서/로서_3")
+    *rule().id("REP_으로서/로서_4")
     .tag(Tag.수사).context()
     .AND(tag(Tag.부사격조사), forms({"으로써", "로써"}))
     .tag(Tag.일반부사).opt().context()
@@ -520,7 +534,7 @@ _REP = [
     .msg("'로서'가 올바른 표현입니다.")
     .detail("'로서'는 자격, '로써'는 수단을 나타냅니다. '선생으로서의 의무'는 선생이라는 위치를 의미하므로 '로서'를 사용하여야 합니다. '매로써 학생들을 다스렸다'는 '매를 이용해서'를 의미하므로 '로써'를 사용하여야 합니다.").build(),
 
-    *rule().id("REP_으로서/로서_4_대성할 그릇")
+    *rule().id("REP_으로서/로서_5_대성할 그릇")
     .tag(Tag.일반명사).context()
     .tag(Tag.명사파생접미사).opt().context()
     .AND(tag(Tag.부사격조사), forms({"으로써", "로써"}))
@@ -528,6 +542,13 @@ _REP = [
     .tag_form(Tag.동사파생접미사, "하").context()
     .tag_form(Tag.관형사형전성어미, "ᆯ").context()
     .tag(Tag.일반명사).context()
+    .msg("'로서'가 올바른 표현입니다.")
+    .detail("'로서'는 자격, '로써'는 수단을 나타냅니다. '선생으로서의 의무'는 선생이라는 위치를 의미하므로 '로서'를 사용하여야 합니다. '매로써 학생들을 다스렸다'는 '매를 이용해서'를 의미하므로 '로써'를 사용하여야 합니다.").build(),
+    
+    *rule().id("REP_으로서/로서_5_~라는 의미로서")
+    .tag_form(Tag.연결어미, "라는").context()
+    .tag_form(Tag.일반명사, "의미").context()
+    .tag_form(Tag.부사격조사, "로써")
     .msg("'로서'가 올바른 표현입니다.")
     .detail("'로서'는 자격, '로써'는 수단을 나타냅니다. '선생으로서의 의무'는 선생이라는 위치를 의미하므로 '로서'를 사용하여야 합니다. '매로써 학생들을 다스렸다'는 '매를 이용해서'를 의미하므로 '로써'를 사용하여야 합니다.").build(),
 
@@ -560,6 +581,7 @@ _REP = [
 
     *로서_combinations("파트너", Tag.일반명사, "협력", Tag.일반명사),
     *로서_combinations("브랜드", Tag.일반명사, "자리잡", Tag.동사),
+    *로서_combinations("브랜드", Tag.일반명사, "자리매김", Tag.일반명사),
     *으로서_combinations("대장군", Tag.일반명사, "활약", Tag.일반명사),
     *으로서_combinations("본인", Tag.일반명사, "는", Tag.보조사),
 
@@ -1392,7 +1414,7 @@ _REP = [
 
     *rule().id("REP_씩")
     .tag(Tag.숫자).context()
-    .forms(단위의존명사_FORMS | 단위일반명사_FORMS).context()
+    .forms(단위의존명사_FORMS - {"년"} | 단위일반명사_FORMS).context()
     .tag_form(Tag.명사파생접미사, "식").if_not_spaced()
     .msg("'씩'의 오타가 아닌가요?").build(),
 
@@ -1608,6 +1630,10 @@ _REP = [
     *rule().id("REP_XR_떠들썩")
     .tag_form(Tag.어근, "떠들석")
     .msg("'떠들썩'이 올바른 표현입니다.").build(),
+
+    *rule().id("REP_MAG_다행히")
+    .tag_form(Tag.일반부사, "다행이")
+    .msg("'다행히'가 올바른 표현입니다.").build(),
 ]
 
 _REP_VERBS = [
@@ -2769,6 +2795,14 @@ _REP_VERBS = [
     .tag(Tag.목적격조사).context().opt()
     .tag_form(Tag.동사, "때")
     .msg("'떼다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_떼다_3")
+    .tag_form(Tag.부사격조사, "에서").context()
+    .tag(Tag.일반명사).context()
+    .tag_form(Tag.보조사, "만").context()
+    .tag_form(Tag.동사, "때")
+    .tag_form(Tag.연결어미, "고").context()
+    .msg("'제거하다'의 의미라면 '떼다'가 올바른 표현입니다.").build(),
     
     *rule().id("REP_끼치다")
     .tag_form(Tag.동사, "끼지")
@@ -3064,7 +3098,7 @@ _REP_VERBS = [
     .msg("'{form[0]}batchim(\"을\", \"를\") 바치다'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_옮기다")
-    .tag_form(Tag.동사, "옳기")
+    .AND(tag(Tag.동사), forms({"옳기", "옴기"}))
     .msg("'옮기다'의 오타가 아닌가요?").build(),
 
     *rule().id("REP_읊조리다")
@@ -3119,6 +3153,23 @@ _REP_VERBS = [
     .tag_form(Tag.일반명사, "처")
     .tag_form(Tag.동사, "들어가").if_not_spaced()
     .msg("'쳐들어가다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_쳐들어가다_2")
+    .tag_form(Tag.동사, "처들")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "가")
+    .msg("'쳐들어가다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_쳐들어오다").rank(2)
+    .tag_form(Tag.일반명사, "처")
+    .tag_form(Tag.동사, "들어오").if_not_spaced()
+    .msg("'쳐들어오다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_쳐들어오다_2")
+    .tag_form(Tag.동사, "처들")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "오")
+    .msg("'쳐들어오다'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_빌붙다")
     .form("빌")
@@ -3627,11 +3678,24 @@ _REP_NNG = [
     .msg("'체력'의 오타가 아닌가요?").build(),
 
     *rule().id("REP_얘기")
-    .AND(tag(Tag.관형사형전성어미), forms({"ᆫ다는", "라는"})).context()
+    .AND(tag(Tag.관형사형전성어미), forms({"ᆫ다는", "라는", "다는"})).context()
     .tag_form(Tag.일반명사, "애기")
     .tag(Tag.목적격조사).context()
     .tag_form(Tag.동사규칙활용, "듣").context()
     .msg("'얘기'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_얘기_2")
+    .AND(tags({Tag.관형사형전성어미, Tag.연결어미}), forms({"ᆫ다는", "라는", "다는"})).context()
+    .tag_form(Tag.일반명사, "예기")
+    .tags({Tag.긍정지정사, Tag.부사격조사, Tag.목적격조사, Tag.종결부호}).context()
+    .msg("'이야기'의 의미라면 '얘기'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_얘기_3")
+    .tag_form(Tag.일반명사, "때").context()
+    .tag(Tag.관형격조사).context()
+    .tag_form(Tag.일반명사, "예기")
+    .tags({Tag.긍정지정사, Tag.부사격조사, Tag.목적격조사, Tag.종결부호}).context()
+    .msg("'이야기'의 의미라면 '얘기'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_폐쇄")
     .tag_form(Tag.일반명사, "폐쇠")
@@ -4014,13 +4078,24 @@ _REP_NNG = [
     .tag_form(Tag.일반명사, "빚").if_not_spaced()
     .msg("'햇빛'의 오타가 아닌가요?").build(),
 
-    *rule().id("REP_바깥") # OOV 탐지에 맡김
+    *rule().id("REP_바깥")
     .tag_form(Tag.일반명사, "바깧")
     .msg("'바깥'의 오타가 아닌가요?").build(),
 
     *rule().id("REP_장면") # OOV 탐지에 맡김
     .tag_form(Tag.일반명사, "장몀")
     .msg("'장면'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_위원장").rank(2)
+    .tag_form(Tag.일반명사, "심사").context()
+    .tag_form(Tag.관형격조사, "의").if_not_spaced()
+    .tag_form(Tag.일반명사, "원장").if_not_spaced()
+    .msg("'위원장'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_흠집")
+    .tag_form(Tag.일반명사, "흔")
+    .tag_form(Tag.일반명사, "집").if_not_spaced()
+    .msg("'흠집'의 오타가 아닌가요?").build(),
 ]
 
 _MIF = [
@@ -5802,6 +5877,10 @@ _RECOMMENDED = [
     *rule().id("RECOMMEND_낑기다")
     .tag_form(Tag.동사, "낑기")
     .msg("'낑기다'는 비표준어이므로 '끼이다'로 쓸 것을 권장합니다.").build(),
+
+    *rule().id("RECOMMEND_그제야")
+    .tag_form(Tag.일반부사, "그제서야")
+    .msg("'그제서야'는 비표준어이므로 '그제야'로 쓸 것을 권장합니다.").build(),
 ]
 
 _NOT_CERTAINS = [
@@ -6172,6 +6251,16 @@ _LOANWORDS = [
     *rule().id("LW_스태미나") # OOV 탐지에 맡김
     .tag_form(Tag.일반명사, "스테미나")
     .msg("'스태미나(Stamina)'가 올바른 표기입니다.").build(),
+
+    *rule().id("LW_스테인드글라스")
+    .form("스테인")
+    .forms({"글라스", "글래스"})
+    .msg("'스테인드글라스(Stained glass)'가 올바른 표기입니다.").build(),
+
+    *rule().id("LW_스테인드글라스_2")
+    .form("스테인드")
+    .forms("글래스")
+    .msg("'스테인드글라스(Stained glass)'가 올바른 표기입니다.").build(),
 ]
 
 def rule() -> RuleBuilder:

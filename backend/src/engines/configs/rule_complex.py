@@ -192,7 +192,7 @@ _SPELLING_SPACING = [
     .tag_form(Tag.관형사형전성어미, "은")
     .tag_form(Tag.의존명사, "체").if_not_spaced()
     .tag(Tag.일반명사).context()
-    .tags({Tag.동사파생접미사, Tag.관형격조사}).context()
+    .tags({Tag.동사파생접미사, Tag.관형격조사, Tag.부사격조사}).context()
     .msg("'채'가 올바른 표현입니다. 또한 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("COMPLEX_헤쳐 나가다 REP+띄어쓰기")
@@ -363,6 +363,12 @@ _SPELLING_SPACING = [
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.동사, "저버리").if_not_spaced()
     .msg("'가려져 버리다'의 오타가 아닌가요?").build(),
+
+    *rule().id("COMPLEX_밀어붙이다_MIF+띄어쓰기")
+    .tag_form(Tag.동사, "밀")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "붙히").if_spaced()
+    .msg("'밀어붙이다'가 올바른 표현입니다.").build(),
 ]
 
 COMPLEX_LOANWORD = [

@@ -211,6 +211,13 @@ _GRAMMAR_DUPLICATED = [
     .tag_form(Tag.보조용언, "지")
     .any()
     .msg("'옥죄어지다'는 이중 피동 표현이므로 'merge((\"옥죄이\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
+
+    *rule().id("MEANING_놓여지다")
+    .tag_form(Tag.동사, "놓이")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "지")
+    .any()
+    .msg("'놓여지다'는 이중 피동 표현이므로 'merge((\"놓이\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
 ]
 
 MEANING_ERRORS = [
