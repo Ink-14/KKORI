@@ -47,7 +47,7 @@ _SPELLING_SPACING = [
     .tag_form(Tag.형용사, "없").if_spaced()
     .msg("'쓸데없다'가 올바른 표현입니다.").build(),
 
-    *rule().id("COMPLEX_쓸데_오타+띄어쓰기_1")
+    *rule().id("COMPLEX_쓸데_오타+띄어쓰기_2")
     .tag_form(Tag.동사, "쓰")
     .tag_form(Tag.관형사형전성어미, "ᆯ")
     .forms({"때", "떄"})
@@ -123,7 +123,7 @@ _SPELLING_SPACING = [
     .tag_form(Tag.일반명사, "쯔음").if_spaced()
     .msg("'쯤'이 올바른 표현입니다. 또한 앞 말과 붙여 써야 합니다.").build(),
 
-    *rule().id("COMPLEX_쯤 REP+띄어쓰기_2")
+    *rule().id("COMPLEX_쯤 REP+띄어쓰기_3")
     .tags({Tag.일반명사, Tag.의존명사, Tag.숫자, Tag.일련번호})
     .tag_form(Tag.일반명사, "쯔음").if_spaced()
     .msg("'쯤'이 올바른 표현입니다. 또한 앞 말과 붙여 써야 합니다.").build(),
@@ -194,6 +194,8 @@ _SPELLING_SPACING = [
     .tag(Tag.일반명사).context()
     .tags({Tag.동사파생접미사, Tag.관형격조사, Tag.부사격조사}).context()
     .msg("'채'가 올바른 표현입니다. 또한 앞 말과 띄어 써야 합니다.").build(),
+
+    
 
     *rule().id("COMPLEX_헤쳐 나가다 REP+띄어쓰기")
     .tag_form(Tag.동사, "해치")
@@ -369,6 +371,34 @@ _SPELLING_SPACING = [
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.동사, "붙히").if_spaced()
     .msg("'밀어붙이다'가 올바른 표현입니다.").build(),
+
+    *rule().id("COMPLEX_욱여 박다_REP+띄어쓰기")
+    .tag_form(Tag.동사, "우기")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "박").if_not_spaced()
+    .msg("'욱여 박다'가 올바른 표현입니다.").build(),
+
+    *rule().id("COMPLEX_윗 방향_ADD+띄어쓰기")
+    .tag_form(Tag.관형사, "윗")
+    .tag_form(Tag.일반명사, "방향").if_not_spaced()
+    .msg("'위 방향'이 올바른 표현입니다.").build(),
+
+    *rule().id("COMPLEX_아랫 방향_ADD+띄어쓰기")
+    .tag_form(Tag.관형사, "아랫")
+    .tag_form(Tag.일반명사, "방향").if_not_spaced()
+    .msg("'아래 방향'이 올바른 표현입니다.").build(),
+
+    *rule().id("COMPLEX_아니꼬워하다_MIF_붙여쓰기")
+    .tag_form(Tag.감탄사, "아니")
+    .tag_form(Tag.동사, "꼬오").if_not_spaced()
+    .tag_form(Tag.연결어미, "어").if_overlapped()
+    .tag_form(Tag.보조용언, "하").if_spaced()
+    .msg("'아니꼬워하다'가 올바른 표현입니다.").build(),
+    
+    *rule().id("COMPLEX_벌게지다_REP+띄어쓰기")
+    .tags({Tag.일반명사, Tag.의존명사})
+    .tag_form(Tag.동사, "벌개지").if_not_spaced()
+    .msg("'벌개지다'가 올바른 표현입니다. 또한 앞 말과 띄어 써야 합니다.").build(),
 ]
 
 COMPLEX_LOANWORD = [

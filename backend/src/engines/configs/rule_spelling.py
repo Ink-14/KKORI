@@ -78,11 +78,6 @@ _CERTAINS: list[KoSpellRules] = [
     .tag_form(Tag.동사, "떼우")
     .msg("'때우다'의 오타가 아닌가요?")
     .build(),
-
-    *rule()
-    .AND(tag(Tag.형용사), forms({"어줍잖", "어쭙찮", "어줍찮", "어쭙찮"}))
-    .msg("'어쭙잖다'가 올바른 표현입니다.")
-    .build(),
     
     *rule().id("OM_명사+습니다")
     .tag(Tag.일반명사)
@@ -364,6 +359,20 @@ _OM = [
     .tag_form(Tag.종결어미, "으")
     .forms({"때", "경우"}).context()
     .msg('\'merge(({dform[0]}, {dtag[0]}), ("었", "선어말어미"), ("을", "관형사형전성어미"))\'의 오타가 아닌가요?').build(),
+
+    *rule().id("OM_~해지다")
+    .tag(Tag.어근)
+    .tag_form(Tag.형용사파생접미사, "하").if_not_spaced()
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.명사형전성어미, "기").if_not_spaced()
+    .msg("'{dform[0]}해지기'의 오타가 아닌가요?").build(),
+
+    *rule().id("OM_~야 하기")
+    .tags(TagGroup.용언)
+    .tag_form(Tag.연결어미, "어야")
+    .tag(Tag.긍정지정사)
+    .tag_form(Tag.명사형전성어미, "기")
+    .msg('\'merge(({dform[0]}, {dtag[0]}), ("어야", "연결어미")) 하기\'의 오타가 아닌가요?').build(),
 ]
 
 _ADD = [
@@ -480,6 +489,12 @@ _ADD = [
     .AND(tags(TagGroup.용언), batchim("ᆯ"))
     .tag_form(Tag.연결어미, "으면서")
     .msg('\'merge(({dform[0]}, {dtag[0]}), ("면서", "연결어미"))\'가 올바른 표현입니다.').build(),
+
+    *rule().id("ADD_~하다")
+    .AND(tag(Tag.일반명사), forms({"동일"}))
+    .tag_form(Tag.동사파생접미사, "하").if_not_spaced()
+    .tag_form(Tag.종결어미, "ᆫ다").if_overlapped()
+    .msg("'{form[0]}하다'의 오타가 아닌가요?").build(),
 ]
 
 _REP = [
@@ -675,6 +690,16 @@ _REP = [
     .msg("'든'이 올바른 표현입니다.")
     .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
 
+    *rule().id("REP_든_9_어떤 O건")
+    .tag_form(Tag.관형사, "어떤").context()
+    .tag(Tag.일반명사).context()
+    .tag(Tag.명사파생접미사).opt().context()
+    .tag(Tag.긍정지정사).context()
+    .tag_form(Tag.관형사형전성어미, "던")
+    .tag_form(Tag.일반부사, "일단").context()
+    .msg("'든'이 올바른 표현입니다.")
+    .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
+
     *rule().id("REP_든가_1_든가 하는 식")
     .tag_form(Tag.연결어미, "던가")
     .tag_form(Tag.동사, "하").context()
@@ -770,12 +795,19 @@ _REP = [
     .msg("'든가'가 올바른 표현입니다.")
     .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
 
-    *rule().id("REP_몇O이든지")
+    *rule().id("REP_든지_몇O이든지")
     .tag_form(Tag.수사, "몇").context()
     .tag(Tag.의존명사).context()
     .tag_form(Tag.긍정지정사, "이").context()
     .tag_form(Tag.연결어미, "던지")
     .OR(tag_form(Tag.일반명사, "상관"), tag_form(Tag.일반부사, "상관없이")).context()
+    .msg("'든지'가 올바른 표현입니다.")
+    .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
+    
+    *rule().id("REP_든지_하든지 하다")
+    .tag_form(Tag.동사, "하").context()
+    .tag_form(Tag.연결어미, "던지")
+    .tag_form(Tag.동사, "하").context()
     .msg("'든지'가 올바른 표현입니다.")
     .detail("'든'은 선택의 가능성, '던'은 과거의 사실을 나타냅니다. '사과는 먹든지 말든지'의 경우는 선택을 나타내므로 '든', '내가 먹던 사과'는 과거의 일이므로 '던'을 사용해야 합니다.").build(),
 
@@ -1806,11 +1838,19 @@ _REP_VERBS = [
     .AND(tag(Tag.동사), forms({"띄", "띄우", "띠우", "뛰"}))
     .msg("'{form[0]}batchim(\"을\", \"를\") 띠다'가 올바른 표현입니다.").build(),
 
-    *rule().id("REP_띠다")
+    *rule().id("REP_띠다_2")
     .AND(tag(Tag.일반명사), forms({"웃음"})).context()
     .any().opt().context()
     .AND(tag(Tag.동사), forms({"띄", "띄우", "띠우"}))
     .msg("'{form[0]}batchim(\"을\", \"를\") 띠다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_띠다_2")
+    .tag(Tag.일반명사).context()
+    .tag_form(Tag.명사파생접미사, "성").context()
+    .any().opt().context()
+    .AND(tag(Tag.동사), forms({"띄", "띄우", "띠우"}))
+    .msg("'띠다'가 올바른 표현입니다.")
+    .detail("'성질을 가지다'의 의미로는 '띠다'가 올바른 표현입니다.").build(),
     
     *rule().id("REP_부딪히다")
     .tag_form(Tag.동사, "부딛히")
@@ -2050,7 +2090,7 @@ _REP_VERBS = [
     .tag_form(Tag.동사, "맞추")
     .msg("'문제에 대한 답' 또는 '목표물'을 지칭하는 경우, '맞히다'가 올바른 표현입니다.").build(),
 
-        *rule().id("REP_맞히다_1_SUPPRESS").sup(2)
+        *rule().id("REP_맞히다_1_SUP").sup(2)
         .AND(tag(Tag.일반명사), forms(맞히다_TARGETS)).context()
         .any().opt().context()
         .any().opt().context()
@@ -2061,12 +2101,12 @@ _REP_VERBS = [
         .tag_form(Tag.보조용언, "지").context()
         .tag_form(Tag.관형사형전성어미, "ᆫ").context().build(),
 
-        *rule().id("REP_맞히다_2_SUPPRESS").sup(2)
+        *rule().id("REP_맞히다_1_SUP_2").sup(2)
         .tag_form(Tag.부사격조사, "에").context()
         .tag_form(Tag.동사, "맞추")
         .tag_form(Tag.연결어미, "어").context().build(),
 
-        *rule().id("REP_맞히다_2_SUPPRESS").sup(2)
+        *rule().id("REP_맞히다_1_SUP_3").sup(2)
         .tag_form(Tag.동사, "돌리").context()
         .tag_form(Tag.연결어미, "어").context()
         .tag_form(Tag.동사, "맞추").build(),
@@ -2710,7 +2750,7 @@ _REP_VERBS = [
     .tag_form(Tag.보조용언, "오")
     .msg("'날아서 오다'의 의미인 경우, '날아오다'가 올바른 표현입니다.").build(),
 
-    *rule().id("REP_날아오다")
+    *rule().id("REP_날아오다_2")
     .tags({Tag.주격조사, Tag.구분부호, Tag.연결어미}).context()
     .tag_form(Tag.동사, "날라오")
     .msg("'날아서 오다'의 의미인 경우, '날아오다'가 올바른 표현입니다.").build(),
@@ -2718,6 +2758,10 @@ _REP_VERBS = [
     *rule().id("REP_뛰쳐나오다")
     .tag_form(Tag.동사, "뛰처나오")
     .msg("'뛰쳐나오다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_뛰쳐나오다_2")
+    .tag_form(Tag.동사, "튀쳐나오")
+    .msg("'뛰쳐나오다'가 올바른 표현입니다.").build(),
 
     *rule().id("REP_뛰쳐나가다").rank(2)
     .tag_form(Tag.동사, "뛰")
@@ -3194,6 +3238,28 @@ _REP_VERBS = [
     *rule().id("REP_헤아리다")
     .tag_form(Tag.동사, "해아리")
     .msg("'헤아리다'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_어쭙잖")
+    .AND(tag(Tag.형용사), forms({"어줍잖", "어쭙찮", "어줍찮", "어쭙찮"}))
+    .msg("'어쭙잖다'가 올바른 표현입니다.").build(),
+
+    *rule().id("REP_박차다")
+    .tag(Tag.목적격조사).context()
+    .tag_form(Tag.형용사, "벅차")
+    .tag_form(Tag.연결어미, "고").context()
+    .msg("'박차다'의 오타가 아닌가요?").build(),
+    
+    *rule().id("REP_벌게지다")
+    .tag_form(Tag.동사, "벌개지")
+    .msg("'벌게지다'가 올바른 표현입니다.").build(),
+    
+    *rule().id("REP_저버리다")
+    .tag_form(Tag.동사, "지")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "버리").if_not_spaced()
+    .tag_form(Tag.연결어미, "지").context()
+    .tag_form(Tag.보조용언, "못하").context()
+    .msg("'저버리다'의 오타가 아닌가요?").build(),
 ]
 
 _REP_NNG = [
@@ -3266,13 +3332,13 @@ _REP_NNG = [
     .tag_form(Tag.일반명사, "배게")
     .msg("'베개'의 오타가 아닌가요?").build(),
 
-    *rule().id("REP_무릎베개_1")
+    *rule().id("REP_무릎베개")
     .tag_form(Tag.일반명사, "무릎")
     .tag_form(Tag.동사, "베").if_not_spaced()
     .tag_form(Tag.종결어미, "게")
     .msg("'무릎베개'의 오타가 아닌가요?").build(),
 
-    *rule().id("REP_무릎베개_1")
+    *rule().id("REP_무릎베개_2")
     .tag_form(Tag.일반명사, "무릎베게")
     .msg("'무릎베개'의 오타가 아닌가요?").build(),
 
@@ -3697,6 +3763,15 @@ _REP_NNG = [
     .tags({Tag.긍정지정사, Tag.부사격조사, Tag.목적격조사, Tag.종결부호}).context()
     .msg("'이야기'의 의미라면 '얘기'가 올바른 표현입니다.").build(),
 
+    *rule().id("REP_얘기_4")
+    .tag_form(Tag.부사격조사, "에").context()
+    .tag_form(Tag.동사, "대하").context()
+    .tag_form(Tag.관형사형전성어미, "ᆫ").context()
+    .tag_form(Tag.일반명사, "예기")
+    .any().context()
+    .tag_form(Tag.동사, "나오").context()
+    .msg("'이야기'의 의미라면 '얘기'가 올바른 표현입니다.").build(),
+
     *rule().id("REP_폐쇄")
     .tag_form(Tag.일반명사, "폐쇠")
     .msg("'폐쇄'가 올바른 표현입니다.").build(),
@@ -3717,7 +3792,7 @@ _REP_NNG = [
     *rule().id("REP_기재")
     .tag_form(Tag.부사격조사, "에").context()
     .tag_form(Tag.일반명사, "기제")
-    .tag_form(Tag.동사파생접미사, "되").context()
+    .AND(tags({Tag.동사, Tag.동사파생접미사}), form("되")).context()
     .msg("'기재'의 오타가 아닌가요?").build(),
     
     *rule().id("REP_해제")
@@ -4096,6 +4171,32 @@ _REP_NNG = [
     .tag_form(Tag.일반명사, "흔")
     .tag_form(Tag.일반명사, "집").if_not_spaced()
     .msg("'흠집'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_세력")
+    .tag_form(Tag.관형사, "새")
+    .tag_form(Tag.명사파생접미사, "력").if_not_spaced()
+    .msg("'세력'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_제지")
+    .tag_form(Tag.일반명사, "재지")
+    .tag_form(Tag.동사파생접미사, "당하").context()
+    .msg("'제지'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_정면")
+    .tag_form(Tag.일반명사, "정명")
+    .tag_form(Tag.부사격조사, "으로").context()
+    .tag_form(Tag.일반명사, "공격").context()
+    .msg("'정면'의 오타가 아닌가요?").build(),
+
+    *rule().id("REP_전락")
+    .tag_form(Tag.일반명사, "전략")
+    .tag_form(Tag.동사파생접미사, "하")
+    .msg("'나쁜 상태가 되다'의 의미인 경우에는 '전락(轉落)'이 올바른 표현입니다.").build(),
+
+    *rule().id("REP_한순간").rank(2)
+    .tag_form(Tag.일반명사, "단순")
+    .tag_form(Tag.의존명사, "간").if_not_spaced()
+    .msg("'한순간' 또는 '단숨'이 올바른 표현입니다.").build(),
 ]
 
 _MIF = [
@@ -4163,7 +4264,7 @@ _MIF = [
     .tag_form(Tag.일반명사, "저서").if_not_spaced()
     .msg("'내려져서'의 오타가 아닌가요?").build(),
     
-    *rule().id("MIF_~어져")
+    *rule().id("MIF_~어져").rank(2)
     .AND(tags({Tag.연결어미, Tag.종결어미}), form("어")).context()
     .tag_form(Tag.관형사, "저").if_not_spaced()
     .msg("'져'의 오타가 아닌가요?").build(),
@@ -4232,7 +4333,7 @@ _MIF = [
     .form("있").context()
     .msg("'걸쳐져'의 오타가 아닌가요?").build(),
 
-    *rule().id("MIF_~어져_걸쳐져") # OOV 탐지에 맡김
+    *rule().id("MIF_~어져_널브러져") # OOV 탐지에 맡김
     .tag_form(Tag.일반명사, "널브러저")
     .form("있").context()
     .msg("'널브러져'의 오타가 아닌가요?").build(),
@@ -4330,7 +4431,7 @@ _MIF = [
 
     *rule().id("MIF_본뜨다")
     .tag_form(Tag.동사, "본따")
-    .tags({Tag.연결어미, Tag.관형사형전성어미, Tag.선어말어미})
+    .tags({Tag.연결어미, Tag.관형사형전성어미, Tag.선어말어미, Tag.명사형전성어미, Tag.명사파생접미사})
     .msg('\'본merge(("뜨", "동사"), ({dform[1]}, {dtag[1]}))\'batchim("이", "가") 올바른 표현입니다.') # fixme - merge 메서드 오동작 중. 토크나이저 쪽 문제로 보임
     .build(),
 
@@ -4907,7 +5008,7 @@ _MIF = [
     .tag_form(Tag.연결어미, "은")
     .msg('\'merge(({form[0]}, "동사"), ("ᆫ", "관형사형전성어미"))\'이 올바른 표현입니다.').build(),
 
-    *rule().id("MIF_관형사형전성어미_은")
+    *rule().id("MIF_관형사형전성어미_은_2")
     .tag_form(Tag.일반명사, "꼬은")
     .msg('\'꼰\'이 올바른 표현입니다.').build(),
     
@@ -4933,7 +5034,7 @@ _MIF = [
     .AND(tag(Tag.일반명사), forms(피우다_TARGETS)).context()        
     .msg("'{form[1]}batchim(\"을\", \"를\") 피우다'가 올바른 표현입니다.").build(),
     
-    *rule().id("MIF_피우다_2")
+    *rule().id("MIF_피우다_3")
     .tag_form(Tag.동사, "피")
     .tag_form(Tag.연결어미, "고")
     .tag_form(Tag.동사, "들어오").context()
@@ -5559,6 +5660,23 @@ _MIF = [
     .tag_form(Tag.일반명사, "로고").if_not_spaced()
     .tag_form(Tag.보조사, "만")
     .msg('\'merge(({dform[0]}, {dtag[0]}), ("라고", "연결어미"))만\'의 오타가 아닌가요?').build(),
+
+    *rule().id("MIF_으러")
+    .tags(TagGroup.용언)
+    .tag_form(Tag.부사격조사, "으로")
+    .msg("'merge(({dform[0]}, {dtag[0]}), (\"으러\", \"연결어미\"))'의 오타가 아닌가요?").build(),
+    
+    *rule().id("MIF_달까") # OOV 탐지에 맡김
+    .form("같달가")
+    .msg("'같달까'의 오타가 아닌가요?").build(),
+    
+    *rule().id("MIF_쳐다보다")
+    .tag_form(Tag.동사, "치")
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "나").if_not_spaced()
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.보조용언, "보").if_not_spaced()
+    .msg("'쳐다보다'의 오타가 아닌가요?").build(),
 ]
 
 _JOSA = [
@@ -5803,6 +5921,15 @@ _SHIFT_MISS = [
     .tag_form(Tag.일반부사, "딸랑")
     .tags({Tag.수사, Tag.숫자}).context()
     .msg("'고작'의 의미라면 '달랑'이 올바른 표현입니다.").build(),
+
+    *rule().id("SHIFT_펄쩍")
+    .tag_form(Tag.일반부사, "펄쩎")
+    .msg("'펄쩍'이 올바른 표현입니다.").build(),
+
+    *rule().id("SHIFT_미심쩍다")
+    .tag_form(Tag.일반명사, "미심")
+    .tag_form(Tag.동사, "적").if_not_spaced()
+    .msg("'미심쩍다'의 오타가 아닌가요?").build(),
 ]
 
 _Z_CODA = [
@@ -6008,7 +6135,7 @@ _LOANWORDS = [
     .msg("'아이덴티티(Identity)'가 올바른 표기입니다.").build(),
 
     *rule().id("LW_투톱")
-    .tag_form(Tag.일반명사, "투탑")
+    .form("투탑")
     .msg("'투톱(two top)'이 올바른 표기입니다.").build(),
     
     *rule().id("LW_콘택트")
@@ -6227,7 +6354,7 @@ _LOANWORDS = [
     .tag_form(Tag.일반명사, "페턴")
     .msg("'패턴(Pattern)'이 올바른 표기입니다.").build(),
     
-    *rule().id("LW_패턴") # OOV 탐지에 맡김
+    *rule().id("LW_스트레스") # OOV 탐지에 맡김
     .tag_form(Tag.일반명사, "스트래스")
     .msg("'스트레스(Stress)'가 올바른 표기입니다.").build(),
 
@@ -6261,6 +6388,14 @@ _LOANWORDS = [
     .form("스테인드")
     .forms("글래스")
     .msg("'스테인드글라스(Stained glass)'가 올바른 표기입니다.").build(),
+
+    *rule().id("LW_스페인")
+    .form("스폐인")
+    .msg("'스페인'의 오타가 아닌가요?").build(),
+
+    *rule().id("LW_피처링")
+    .tag_form(Tag.일반명사, "피쳐링")
+    .msg("'피처링(Featuring)'이 올바른 표현입니다.").build(),
 ]
 
 def rule() -> RuleBuilder:
@@ -6276,11 +6411,6 @@ _NEED_ML_JUDGE = [
     .tag_form(Tag.동사, "빼")
     .tag_form(Tag.선어말어미, "었")
     .msg("'뺏다'의 오타가 아닌가요?")
-    .build(),
-
-    *rule().id("띄다_띠다_오타")
-    .tag_form(Tag.동사, "띄")
-    .msg("'띠다'의 오기가 아닌가요?")
     .build(),
     
     *rule().id("붓기_부기_오타")

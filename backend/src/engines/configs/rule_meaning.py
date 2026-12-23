@@ -113,6 +113,11 @@ _GRAMMAR_DUPLICATED = [
     .any()
     .msg("'잊혀지다'는 이중 피동 표현이므로 'merge((\"잊히\", \"동사\"), ({dform[3]}, {dtag[3]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
 
+    *rule().id("MEANING_잊히다_2")
+    .tag_form(Tag.동사, "잊혀지")
+    .any()
+    .msg("'잊혀지다'는 이중 피동 표현이므로 'merge((\"잊히\", \"동사\"), ({dform[1]}, {dtag[1]}))'batchim(\"으로\", \"로\") 쓸 것을 권장합니다.").build(),
+
     *rule().id("MEANING_갇히다")
     .tag_form(Tag.동사, "갇히")
     .tag_form(Tag.연결어미, "어")

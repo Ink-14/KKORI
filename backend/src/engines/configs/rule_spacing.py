@@ -100,10 +100,6 @@ _SPACING_ERRORS = [
     # .build(),
 ]
 
-_NOUNS = [
-
-]
-
 _NNB = [
     *rule().id("NNB_체언 뒤_띄어쓰기")
     .tags({Tag.일반명사, Tag.의존명사, Tag.명사파생접미사, Tag.의존명사, Tag.명사형전성어미, Tag.대명사, Tag.알파벳})
@@ -129,7 +125,7 @@ _NNB = [
 
     *rule().id("NNB_연결어미 뒤_띄어쓰기")
     .tag(Tag.연결어미)
-    .AND(tag(Tag.의존명사), forms({"등등"})).if_not_spaced()
+    .AND(tag(Tag.의존명사), forms({"등등", "중"})).if_not_spaced()
     .msg("'{form[0]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNB_몇_띄어쓰기")
@@ -149,7 +145,7 @@ _NNB = [
     
     *rule().id("NNB_관형사형전성어미 ㄴ 뒤_띄어쓰기")
     .AND(tag(Tag.관형사형전성어미), forms({"ᆫ", "는", "은"}))
-    .AND(tag(Tag.의존명사), forms({"격", "자", "편", "양", "식", "바람", "참", "쪽"})).if_not_spaced()
+    .AND(tag(Tag.의존명사), forms({"격", "자", "편", "양", "식", "바람", "참", "쪽", "체"})).if_not_spaced()
     .msg("'{form[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNB_숫자 뒤_띄어쓰기")
@@ -427,7 +423,7 @@ _NNB = [
     .msg("'{dform[0]}{dform[1]} 사이'의 의미인 경우, '{dform[0]}{dform[1]} 간'으로 띄어 써야 합니다.").build(),
 
     *rule().id("NNB_간_3_띄어쓰기")
-    .any()
+    .NOT(forms(날짜_FORMS))
     .tag_form(Tag.의존명사, "간").if_not_spaced()
     .tag(Tag.부사격조사).context()
     .msg("'간'을 앞 말과 띄어 써야 합니다.").build(),
@@ -445,11 +441,18 @@ _NNB = [
     .NOT(tag_form(Tag.연결어미, "라거나")).context()
     .msg("'것'을 앞 말과 띄어 써야 합니다.").build(),
     
-        *rule().id("NNB_것_띄어쓰기_SUP").sup_all()
+        *rule().id("NNB_것_띄어쓰기_SUP").sup(2)
         .tags({Tag.관형사형전성어미, Tag.관형격조사})
         .tag_form(Tag.의존명사, "것")
         .tag_form(Tag.긍정지정사, "이").context()
         .tag_form(Tag.연결어미, "라는").context().build(),
+
+        *rule().id("NNB_것_띄어쓰기_SUP").sup(2)
+        .tags({Tag.관형사형전성어미, Tag.관형격조사})
+        .tag_form(Tag.의존명사, "것")
+        .tag_form(Tag.긍정지정사, "이").context()
+        .tag_form(Tag.연결어미, "요").context()
+        .tag_form(Tag.구분부호, ",").build(),
 
     *rule().id("NNB_것_2_띄어쓰기")
     .AND(tags({Tag.관형사}), forms({"그딴", "그런", "다른", "모든", "이런", "그런", "이까짓"}))
@@ -501,10 +504,10 @@ _NNB = [
     .AND(tags({Tag.연결어미, Tag.종결어미}), NOT(forms({"라거나", "요", "라는"}))).context()
     .msg("'것'을 앞 말과 띄어 써야 합니다.").build(),
 
-    *rule().id("NNB_것_7_~는 것 자체_띄어쓰기")
+    *rule().id("NNB_것_7_관형사형전성어미+것+tag_띄어쓰기")
     .tags({Tag.관형사형전성어미, Tag.관형격조사})
     .tag_form(Tag.의존명사, "것").if_not_spaced()
-    .tags({Tag.일반명사, Tag.의존명사}).context()
+    .tags({Tag.일반명사, Tag.의존명사, Tag.구분부호, Tag.기타특수문자, Tag.종결부호, Tag.닫는부호}).context()
     .msg("'것'을 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNB_것_8_~야 할 것_띄어쓰기")
@@ -1023,6 +1026,16 @@ _NNB = [
         .tag_form(Tag.의존명사, "데").if_not_spaced()
         .tag_form(Tag.일반명사, "실패").context().build(),
 
+        *rule().id("NNB_데_NNG_ETM_띄어쓰기_SUP_5").sup(2)
+        .tag_form(Tag.의존명사, "수").context()
+        .tag_form(Tag.보조사, "도").context()
+        .tag_form(Tag.형용사, "있").context()
+        .tag_form(Tag.관형사형전성어미, "는").context()
+        .tag_form(Tag.의존명사, "데").if_not_spaced()
+        .tag(Tag.일반명사).context()
+        .tag_form(Tag.동사파생접미사, "하").context()
+        .tag_form(Tag.연결어미, "거나").context().build(),
+
     *rule().id("NNB_데_JX_띄어쓰기")
     .any()
     .tag_form(Tag.의존명사, "데").if_not_spaced()
@@ -1085,6 +1098,16 @@ _NNB = [
     .AND(tag(Tag.일반부사), NOT(form("마냥"))).opt().context()
     .AND(tag(Tag.동사), forms({"비하", "반하", "더하", "써먹", "거슬리", "쓰", "망설이", "앞장서", "그치", "들"})).context()
     .msg("'데'를 앞 말과 띄어 써야 합니다.").build(),
+
+        *rule().id("NNB_데_동사_띄어쓰기_SUP").sup(2)
+        .tag_form(Tag.명사형전성어미, "기").context()
+        .tag_form(Tag.형용사규칙활용, "쉽").context()
+        .tag_form(Tag.관형사형전성어미, "은").context()
+        .tag_form(Tag.의존명사, "데").if_not_spaced()
+        .tag_form(Tag.동사, "쓰").context()
+        .tag_form(Tag.연결어미, "어").context()
+        .tag_form(Tag.보조용언, "보").context()
+        .tag_form(Tag.연결어미, "면").context().build(),
     
     *rule().id("NNB_데_동사_2_띄어쓰기")
     .tag_form(Tag.연결어미, "ᆫ데")
@@ -1092,7 +1115,7 @@ _NNB = [
     .AND(tag(Tag.동사), forms({"비하", "반하", "더하", "써먹", "거슬리", "쓰", "망설이", "앞장서"})).context()
     .msg("'데'를 앞 말과 띄어 써야 합니다.").build(),
 
-        *rule().id("NNB_데_동사_띄어쓰기_SUP_2").sup(2)
+        *rule().id("NNB_데_동사_2_띄어쓰기_SUP").sup(2)
         .tag_form(Tag.동사, "하").context()
         .tag_form(Tag.관형사형전성어미, "ᆫ")
         .tag_form(Tag.의존명사, "데").if_not_spaced()
@@ -1100,7 +1123,7 @@ _NNB = [
         .tag_form(Tag.동사, "더하").context()
         .tag_form(Tag.연결어미, "며").build(),
 
-        *rule().id("NNB_데_동사_띄어쓰기_SUP_2").sup(2)
+        *rule().id("NNB_데_동사_2_띄어쓰기_SUP_2").sup(2)
         .tag_form(Tag.관형사형전성어미, "는").context()
         .tag_form(Tag.의존명사, "것").context()
         .tag_form(Tag.보조사, "도").context()
@@ -1635,7 +1658,7 @@ _NNG = [
     .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
     
     *rule().id("NNG_관형사 뒤_띄어쓰기")
-    .AND(tag(Tag.관형사), forms({"여느", "한두", "두세", "서너", "온갖", "모든", "어떤", "그런", "이런", "저런"}))
+    .AND(tag(Tag.관형사), forms({"여느", "한두", "두세", "서너", "온갖", "모든", "어떤", "그런", "이런", "저런", "몇몇"}))
     .tag(Tag.일반명사).if_not_spaced()
     .msg("'{form[0]} {dform[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
     
@@ -1756,7 +1779,7 @@ _NNG = [
         *rule().id("NNG_숫자_단위_일반명사_띄어쓰기_SUP").sup(2)
         .tag(Tag.숫자).context()
         .tag_form(Tag.일반명사, "인")
-        .AND(tag(Tag.일반명사), forms({"조", "방", "승"})).if_not_spaced().build(),
+        .AND(tag(Tag.일반명사), forms({"조", "방", "승", "회"})).if_not_spaced().build(),
 
     *rule().id("NNG_퍼센테이지_뒤_띄어쓰기")
     .tag(Tag.숫자).context()
@@ -1812,6 +1835,20 @@ _NNG = [
     .tag(Tag.일반명사).if_not_spaced()
     .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
+    *rule().id("NNG_형용사+게+일반명사+동사파생접미사_띄어쓰기")
+    .tags({Tag.형용사, Tag.형용사규칙활용, Tag.형용사불규칙활용}).context()
+    .tag_form(Tag.연결어미, "게")
+    .tag(Tag.일반명사).if_not_spaced()
+    .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
+
+    *rule().id("NNG_대명사+주격조사+일반명사+받다_띄어쓰기")
+    .tag(Tag.대명사).context()
+    .tag(Tag.명사파생접미사).context().opt()
+    .tag(Tag.주격조사)
+    .tag(Tag.일반명사).if_not_spaced()
+    .tag_form(Tag.동사불규칙활용, "받").if_not_spaced().context()
+    .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
+
     *rule().id("NNG_OO간_붙여쓰기")
     .AND(tag(Tag.일반명사), forms({"자매", "형제", "모자", "부부", "부자", "모녀", "부녀"}))
     .tag_form(Tag.의존명사, "간").if_spaced()
@@ -1865,7 +1902,7 @@ _NNG = [
 
     *rule().id("NNG_별_일반명사_띄어쓰기")
     .tag_form(Tag.관형사, "별")
-    .AND(tag(Tag.일반명사), forms({"탈", "차이"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"탈", "차이", "뜻"})).if_not_spaced()
     .msg("'별 {dform[1]}'batchim(\"으로\",\"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_첫_일반명사_붙여쓰기")
@@ -1885,7 +1922,7 @@ _NNG = [
 
     *rule().id("NNG_첫_일반명사_띄어쓰기")
     .tag_form(Tag.관형사, "첫")
-    .AND(tag(Tag.일반명사), forms({"등장", "대면", "단추", "만남", "문단"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"등장", "대면", "단추", "만남", "문단", "무대"})).if_not_spaced()
     .msg("'{form[1]}'batchim(\"을\",\"를\") 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_관형사 한_뒤_붙여쓰기")
@@ -1895,7 +1932,7 @@ _NNG = [
     
     *rule().id("NNG_관형사 한_뒤_띄어쓰기")
     .tag_form(Tag.관형사, "한")
-    .AND(tag(Tag.일반명사), forms({"수", "몸", "방울", "손", "손가락", "줄", "글자", "세트", "발", "칸", "조각", "갑", "라운드", "해"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"수", "몸", "방울", "손", "손가락", "줄", "글자", "세트", "발", "칸", "조각", "갑", "라운드", "해", "턴"})).if_not_spaced()
     .msg("'한 {form[1]}'batchim(\"으로\",\"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_관형사 한_O_부사격조사_띄어쓰기")
@@ -1914,6 +1951,12 @@ _NNG = [
     .tag_form(Tag.관형사, "한")
     .tag(Tag.의존명사).if_not_spaced()
     .tag_form(Tag.명사파생접미사, "당").context()
+    .msg("'한 {dform[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
+
+    *rule().id("NNG_관형사 한_한 O 더_띄어쓰기")
+    .tag_form(Tag.관형사, "한")
+    .tag(Tag.일반명사).if_not_spaced()
+    .tag_form(Tag.일반부사, "더").context()
     .msg("'한 {dform[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_한순간_붙여쓰기")
@@ -2568,7 +2611,7 @@ _NNG = [
     *rule().id("NNG_손끝_붙여쓰기")
     .tag_form(Tag.일반명사, "손")
     .tag_form(Tag.일반명사, "끝").if_spaced()
-    # .tag_form(Tag.수사, "하나").context()
+    .NOT(tag_form(Tag.일반명사, "부분")).if_not_spaced().context()
     .msg("'손끝'으로 붙여 써야 합니다.").build(),
     
     *rule().id("NNG_초하룻날_붙여쓰기")
@@ -2641,6 +2684,11 @@ _NNG = [
     .tag_form(Tag.체언접두사, "정")
     .tag_form(Tag.일반명사, "반대").if_spaced()
     .msg("'정반대'로 붙여 써야 합니다.").build(),
+
+    *rule().id("NNG_정중앙_붙여쓰기")
+    .tag_form(Tag.일반명사, "정")
+    .tag_form(Tag.일반명사, "중앙").if_spaced()
+    .msg("'정중앙'으로 붙여 써야 합니다.").build(),
 
     *rule().id("NNG_수_날짜단위_붙여쓰기")
     .NOT(tag(Tag.수사)).context()
@@ -2854,6 +2902,18 @@ _NNG = [
     .tags({Tag.목적격조사, Tag.부사격조사}).context()
     .tag_form(Tag.동사, "따").context()
     .msg("'앞말'로 붙여 써야 합니다.").build(),
+    
+    *rule().id("NNG_게임오버_띄어쓰기")
+    .tag_form(Tag.일반명사, "게임오버")
+    .msg("'게임 오버'로 띄어 써야 합니다.").build(),
+
+    *rule().id("NNG_별수_붙여쓰기")
+    .tag_form(Tag.관형사, "별")
+    .tag_form(Tag.일반명사, "수").if_spaced()
+    .tag(Tag.목적격조사).context()
+    .tag(Tag.일반부사).context().opt()
+    .tag_form(Tag.동사, "쓰").context()
+    .msg("'별수'로 붙여 써야 합니다.").build(),
 ]
 
 _NNG_SINGLE_WORDS = [
@@ -2867,12 +2927,17 @@ _NNG_SINGLE_WORDS = [
     .AND(tag(Tag.일반명사), forms({"편", "주제"})).if_not_spaced()
     .msg("'{form[0]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
-    *rule().id("NNG_SINGLE_일반/의존명사_띄어쓰기")
+    *rule().id("NNG_SINGLE_일반/의존명사 뒤_띄어쓰기")
     .tags({Tag.일반명사, Tag.의존명사})
-    .AND(tag(Tag.일반명사), forms({"후", "뒤", "시절", "비용", "자체", "투혼", "고증", "심의", "겨냥", "건", "여부", "관리", "차림", "불가", "직전", "수준", "단위", "분간", "인물", "주위", "주변", "방향", "각지", "정도", "바람", "아래", "사이"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"후", "뒤", "시절", "비용", "자체", "투혼", "고증", "심의", "겨냥", "건", "여부", "관리", "차림", "불가", "직전", "수준", "단위", "분간", "인물", "주위", "주변", "방향", "각지", "정도", "바람", "아래", "사이", "박살"})).if_not_spaced()
     .msg("'{form[0]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
-    *rule().id("NNG_SINGLE_일반/고유명사_띄어쓰기")
+    *rule().id("NNG_SINGLE_의존명사 뒤_띄어쓰기")
+    .tag(Tag.의존명사)
+    .AND(tag(Tag.일반명사), forms({"곡"})).if_not_spaced()
+    .msg("'{form[0]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
+
+    *rule().id("NNG_SINGLE_일반/고유명사 뒤_띄어쓰기")
     .tags({Tag.일반명사, Tag.고유명사})
     .tag_form(Tag.닫는부호, "'").opt()
     .AND(tag(Tag.일반명사), forms({"더미", "밀착", "능력", "인플레", "초반", "후반", "가능", "무리", "테러", "맵", "관련", "직속", "위주", "이전", "이후", "이외", "눈꺼풀", "감축", "일행", "방향"})).if_not_spaced()
@@ -2890,7 +2955,7 @@ _NNG_SINGLE_WORDS = [
 
     *rule().id("NNG_SINGLE_관형사형전성어미 ㄴ 뒤_띄어쓰기")
     .AND(tag(Tag.관형사형전성어미), forms({"은", "ᆫ", "는"}))
-    .AND(tag(Tag.일반명사), forms({"꼴", "층", "어른", "어르신", "데미지", "대미지", "날", "한", "몸", "입"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"꼴", "층", "어른", "어르신", "데미지", "대미지", "날", "한", "몸", "입", "산", "결"})).if_not_spaced()
     .msg("'{form[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_SINGLE_관형사형전성어미 은/는 뒤_띄어쓰기")
@@ -2915,7 +2980,7 @@ _NNG_SINGLE_WORDS = [
 
     *rule().id("NNG_SINGLE_관형사 뒤_띄어쓰기")
     .tag(Tag.관형사)
-    .AND(tag(Tag.일반명사), forms({"콘텐츠", "기간", "병", "팀", "바람", "동강", "방향", "칸", "글자", "곳"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"콘텐츠", "기간", "병", "팀", "바람", "동강", "방향", "칸", "글자", "곳", "곡"})).if_not_spaced()
     .msg("'{form[0]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_SINGLE_수사 뒤_띄어쓰기")
@@ -2929,14 +2994,14 @@ _NNG_SINGLE_WORDS = [
     .msg("'{dform[0]} {dform[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
     
     *rule().id("NNG_SINGLE_뒤의 명사를 띄어 써야 하는 일반명사_띄어쓰기")
-    .AND(tag(Tag.일반명사), forms({"그날", "해당", "다음", "원래", "진짜", "가짜", "거짓", "처음", "일정", "주위", "한참", "어제", "각종", "이번", "아까"} | 색상_NOUNS))
+    .AND(tag(Tag.일반명사), forms({"그날", "해당", "다음", "원래", "진짜", "가짜", "거짓", "처음", "일정", "주위", "한참", "어제", "각종", "이번", "아까", "일부"} | 색상_NOUNS))
     .tag(Tag.일반명사).if_not_spaced()
     .msg("'{form[0]} {dform[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_SINGLE_명사+OO+에_띄어쓰기")
     .tag(Tag.일반명사)
     .AND(tag(Tag.일반명사), forms({"위", "아래", "옆"})).if_not_spaced()
-    .tag_form(Tag.부사격조사, "에").context()
+    .AND(tag(Tag.부사격조사), forms({"에", "에서"})).context()
     .msg("'{dform[0]} {form[0]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_SINGLE_뭐_띄어쓰기")
@@ -2955,7 +3020,7 @@ _NNG_SINGLE_WORDS = [
     .msg("'{dform[0]} 면(面)'으로 띄어 써야 합니다.").build(),
 
     *rule().id("NNG_SINGLE_곡_붙여쓰기")
-    .forms({"테마", "엔딩", "오프닝", "댄스"})
+    .forms({"테마", "엔딩", "오프닝", "댄스", "수록", "타이틀"})
     .tag_form(Tag.일반명사, "곡").if_spaced()
     .msg("'{form[0]}곡'으로 붙여 써야 합니다.").build(),
 
@@ -3129,6 +3194,7 @@ _NNG_NNG = [
     *NNG_and_NNG("자갈", "길", SpacingRule.ATTACHED),
     *NNG_and_NNG("철천지", "원수", SpacingRule.ATTACHED),
     *NNG_and_NNG("미주알", "고주알", SpacingRule.ATTACHED),
+    *NNG_and_NNG("돈", "맛", SpacingRule.ATTACHED),
     
     # 띄어 써야 하는 것
     *NNG_and_NNG("수정", "구슬", SpacingRule.SPACED),
@@ -3196,7 +3262,6 @@ _NNG_NNG = [
     *NNG_and_NNG("인간", "불신", SpacingRule.SPACED),
     *NNG_and_NNG("최종", "결전", SpacingRule.SPACED),
     *NNG_and_NNG("이성", "경험", SpacingRule.SPACED),
-    *NNG_and_NNG("게임", "오버", SpacingRule.SPACED),
     *NNG_and_NNG("몸", "안", SpacingRule.SPACED),
     *NNG_and_NNG("품", "안", SpacingRule.SPACED),
     *NNG_and_NNG("옆", "동네", SpacingRule.SPACED),
@@ -3277,14 +3342,14 @@ _NR = [
     .tag(Tag.의존명사).context()
     .msg("'몇{form[1]}'batchim(\"으로\", \"로\") 붙여 써야 합니다.").build(),
     
-    *rule().id("NR_몇십/백/천/만/조_붙여쓰기")
+    *rule().id("NR_몇십/백/천/만/조_2_붙여쓰기")
     .form("몇")
     .AND(tag(Tag.수사), forms({"십", "백", "천", "만", "억", "조"})).if_spaced()
     .AND(tag(Tag.수사), forms({"십", "백", "천", "만", "억", "조"})).if_not_spaced().opt()
     .AND(tag(Tag.의존명사), forms(MONEY_DETERMINERS)).context()
     .msg("'몇{form[1]}'batchim(\"으로\", \"로\") 붙여 써야 합니다.").build(),
     
-    *rule().id("NR_몇십/백/천/만/조_2_붙여쓰기")
+    *rule().id("NR_몇십/백/천/만/조_3_붙여쓰기")
     .tag_form(Tag.관형사, "몇")
     .AND(tag(Tag.수사), forms({"십", "백", "천", "만", "억", "조"})).if_spaced()
     .AND(tag(Tag.수사), forms({"십", "백", "천", "만", "억", "조"})).if_spaced()
@@ -3341,11 +3406,11 @@ _VERBS = [
     .msg('\'merge(({dform[1]}, {dtag[1]}), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
     *rule().id("VERBS_일반부사 뒤_띄어쓰기")
-    .AND(tag(Tag.일반부사), forms({"미리", "많이", "꽉", "다시", "딱", "빨리", "대충", "깜짝", "같이", "훨씬", "이리", "저리", "먼저", "한번", "워낙에", "워낙", "가만히", "전혀", "매우", "잠깐", "펄쩍", "길이", "아니", "소홀히", "이쯤", "철저히", "자주", "지금", "왜", "직접", "그저", "멀리", "바로", "따로", "거의", "훅", "콕", "아예", "마구", "아무리", "혹시", "쭉", "새로", "가까이", "일부러", "사실", "그럭저럭", "진짜", "이제", "짧게", "길게", "두루", "질질", "툭툭", "똑같이", "물씬", "둥둥", "별로", "모두", "가장", "열심히", "좀", "언뜻", "꼭", "텅", "바로", "점점", "잔뜩", "쭉쭉", "탈탈", "혼자", "즉시", "몰래", "풀풀", "아까", "저리", "점차", "일찍"}))
+    .AND(tag(Tag.일반부사), forms({"미리", "많이", "꽉", "다시", "딱", "빨리", "대충", "깜짝", "같이", "훨씬", "이리", "저리", "먼저", "한번", "워낙에", "워낙", "가만히", "전혀", "매우", "잠깐", "펄쩍", "길이", "아니", "소홀히", "이쯤", "철저히", "자주", "지금", "왜", "직접", "그저", "멀리", "바로", "따로", "거의", "훅", "콕", "아예", "마구", "아무리", "혹시", "쭉", "새로", "가까이", "일부러", "사실", "그럭저럭", "진짜", "이제", "짧게", "길게", "두루", "질질", "툭툭", "똑같이", "물씬", "둥둥", "별로", "모두", "가장", "열심히", "좀", "언뜻", "꼭", "텅", "바로", "점점", "잔뜩", "쭉쭉", "탈탈", "혼자", "즉시", "몰래", "풀풀", "아까", "저리", "점차", "일찍", "조용히"}))
     .tags(TagGroup.용언).if_not_spaced()
     .msg('\'merge(({dform[1]}, {dtag[1]}), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
-        *rule().id("VERBS_일반부사 뒤_띄어쓰기").sup(2)
+        *rule().id("VERBS_일반부사 뒤_띄어쓰기_SUP").sup(2)
         .tag_form(Tag.일반부사, "같이")
         .tag_form(Tag.동사, "하").if_not_spaced().build(),
 
@@ -3355,7 +3420,7 @@ _VERBS = [
     .msg("'merge(({dform[1]}, {dtag[1]}), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("VERBS_보조사 뒤_띄어쓰기")
-    .AND(tag(Tag.보조사), forms({"만", "밖에", "거나", "도", "부터"}))
+    .AND(tag(Tag.보조사), forms({"만", "밖에", "거나", "도", "부터", "ᆫ"}))
     .tags(TagGroup.용언).if_not_spaced()
     .msg("'merge(({dform[1]}, {dtag[1]}), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.").build(),
 
@@ -3365,8 +3430,8 @@ _VERBS = [
     .msg('\'merge(({dform[1]}, {dtag[1]}), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
     *rule().id("VERBS_연결어미 뒤 하 포함_띄어쓰기")
-    .AND(tag(Tag.연결어미), forms({"어라", "ᆫ지라", "면", "ᆫ가", "다거나", "도록"}))
-    .tags(TagGroup.용언).if_not_spaced()
+    .AND(tag(Tag.연결어미), forms({"어라", "ᆫ지라", "면", "ᆫ가", "다거나", "도록", "ᆫ다고", "으면"}))
+    .AND(tags(TagGroup.용언), longer(1)).if_not_spaced()
     .msg('\'merge(({dform[1]}, {dtag[1]}), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
         *rule().id("VERBS_연결어미 뒤 하 포함_띄어쓰기_SUP").sup(2)
@@ -3444,7 +3509,7 @@ _VV = [
     *rule().id("VV_연결어미 게_뒤의 동사_띄어쓰기")
     .tags(TagGroup.용언)
     .tag_form(Tag.연결어미, "게")
-    .AND(tag(Tag.동사), forms({"생기", "모르", "다가오", "구하", "이기"})).if_not_spaced()
+    .AND(tag(Tag.동사), forms({"생기", "모르", "다가오", "구하", "이기", "식", "타"})).if_not_spaced()
     .msg('\'merge(({dform[0]}, {dtag[0]}), ({form[0]}, "연결어미")) merge(({form[1]}, "동사"), ("다", "종결어미"))\'로 띄어 써야 합니다.').build(),
     
     *rule().id("VV_연결어미 다_뒤의 동사_띄어쓰기")
@@ -3475,8 +3540,8 @@ _VV = [
 
     *rule().id("VV_일반명사 뒤의 특정 동사_띄어쓰기")
     .tag(Tag.일반명사)
-    .AND(tag(Tag.동사), forms({"다녀오", "만나", "오", "맺", "모르", "들", "줄이", "지나", "섞이", "모이", "가", "울리", "돌", "뿌리", "잃", "차", "찍", "풀", "보이", "쓰", "따", "넘치", "살리", "건너", "주", "키우", "보내", "나오", "바치", "꼬이", "취하", "걸리", "던지", "흘리", "뿌리", "내리", "마시", "젖", "깨", "넘치", "붙", "빼", "붙이", "달리", "두르"})).if_not_spaced()
-    .msg("'{dform[0]} merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'로 띄어 써야 합니다.").build(),
+    .AND(tag(Tag.동사), forms({"다녀오", "다니", "만나", "오", "맺", "모르", "들", "줄이", "지나", "섞이", "모이", "가", "울리", "돌", "뿌리", "잃", "차", "찍", "풀", "보이", "쓰", "따", "넘치", "살리", "건너", "주", "키우", "보내", "나오", "바치", "꼬이", "취하", "걸리", "던지", "흘리", "뿌리", "내리", "마시", "젖", "깨", "넘치", "붙", "빼", "붙이", "달리", "두르", "내", "끝나", "치", "팔", "망하", "벌개지", "갈", "신"})).if_not_spaced()
+    .msg("'merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.").build(),
     
         *rule().id("VV_일반명사 뒤의 특정 동사_띄어쓰기_SUPPRESS").sup(2)
         .tag_form(Tag.일반명사, "손")
@@ -3484,18 +3549,28 @@ _VV = [
 
     *rule().id("VV_longer2_일반명사 뒤의 특정 동사_띄어쓰기")
     .AND(tag(Tag.일반명사), longer(2))
-    .AND(tag(Tag.동사), forms({"타", "터지"})).if_not_spaced()
+    .AND(tag(Tag.동사), forms({"타", "터지", "보"})).if_not_spaced()
     .msg("'{dform[0]} merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'로 띄어 써야 합니다.").build(),
 
+    *rule().id("VV_고유명사 뒤의 특정 동사_띄어쓰기")
+    .tag(Tag.고유명사)
+    .AND(tag(Tag.동사), forms({"신"})).if_not_spaced()
+    .msg("'merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.").build(),
+    
     *rule().id("VV_longer2_고유명사 뒤의 특정 동사_띄어쓰기")
     .AND(tag(Tag.고유명사), longer(2))
-    .AND(tag(Tag.동사), forms({"빼"})).if_not_spaced()
+    .AND(tag(Tag.동사), forms({"빼", "가"})).if_not_spaced()
     .msg("'{dform[0]} merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'로 띄어 써야 합니다.").build(),
 
     *rule().id("VV-I_연결어미 뒤 띄어쓰기")
     .tag(Tag.연결어미)
     .AND(tag(Tag.동사규칙활용), forms({"묻", "짓"})).if_not_spaced()
     .msg('\'merge(({form[0]}, "동사규칙활용"), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
+
+    *rule().id("VV_I_일반명사 뒤_띄어쓰기")
+    .tag(Tag.일반명사)
+    .AND(tag(Tag.동사규칙활용), forms({"듣"})).if_not_spaced()
+    .msg("'merge(({form[0]}, \"동사불규칙활용\"), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("VV-R_일반명사 뒤의 특정 동사_띄어쓰기")
     .tag(Tag.일반명사)
@@ -3540,7 +3615,7 @@ _VV = [
 
     *rule().id("VV_관형사 뒤_띄어쓰기")
     .tag(Tag.관형사)
-    .AND(tag(Tag.동사), forms({"맺"})).if_not_spaced()
+    .AND(tag(Tag.동사), forms({"맺", "갈"})).if_not_spaced()
     .msg("'{dform[0]} merge(({form[0]}, \"동사\"), (\"다\", \"종결어미\"))'로 띄어 써야 합니다.").build(),
 
     *rule().id("VV_수사 뒤_띄어쓰기")
@@ -3612,7 +3687,7 @@ _VV = [
     .msg('\'merge(({dform[0]}, {dtag[0]}), ({dform[1]}, {dtag[1]})) 하다\'로 띄어 써야 합니다.').build(),
 
     *rule().id("VV_형용사_관형사형전성어미_명사_하다_띄어쓰기")
-    .tags({Tag.형용사, Tag.형용사규칙활용, Tag.형용사불규칙활용})
+    .AND(tags({Tag.형용사, Tag.형용사규칙활용, Tag.형용사불규칙활용}), NOT(forms({"없", "있", "많"})))
     .tag(Tag.관형사형전성어미)
     .tag(Tag.일반명사)
     .AND(tags({Tag.동사, Tag.동사파생접미사}), form("하")).if_not_spaced()
@@ -3819,6 +3894,12 @@ _VV = [
     .tag_form(Tag.동사, "하").if_not_spaced()
     .msg("'하다'를 앞 말과 띄어 써야 합니다.").build(),
 
+    *rule().id("VV_되다_띄어쓰기")
+    .tag(Tag.수사).context()
+    .tag(Tag.의존명사)
+    .tag_form(Tag.동사파생접미사, "되").if_not_spaced()
+    .msg("'되다'를 앞 말과 띄어 써야 합니다.").build(),
+
     *rule().id("VV_않다_띄어쓰기")
     .tags({Tag.일반명사, Tag.일반부사})
     .tag_form(Tag.동사, "않").if_not_spaced()
@@ -3895,13 +3976,13 @@ _VV = [
     .msg("'뭐 하다'로 띄어 써야 합니다.").build(),
     
     *rule().id("VV_뭐 하다_3_띄어쓰기")
-    .AND(NOT(forms({"좀", "참"})), NOT(tag_form(Tag.보조사, "ᆫ")), NOT(tag_form(Tag.보조사, "는"))).context()
+    .AND(NOT(forms({"좀", "참", "참으로"})), NOT(tag_form(Tag.보조사, "ᆫ")), NOT(tag_form(Tag.보조사, "는"))).context()
     .AND(forms({"뭐", "뭣"}))
     .tag_form(Tag.동사, "하").if_not_spaced()
     .msg("'무엇을 하다'의 의미인 경우, '뭐 하다'로 띄어 써야 합니다. '민망하다'의 의미인 경우에는 붙여 씁니다. (예: 빈손으로 오기 뭐해서 가져왔어요.)").build(),
 
         *rule().id("VV_뭐 하다_3_띄어쓰기_SUP").sup(2)
-        .AND(NOT(forms({"좀", "참"})), NOT(tag_form(Tag.보조사, "ᆫ")), NOT(tag_form(Tag.보조사, "는"))).context()
+        .AND(NOT(forms({"좀", "참", "참으로"})), NOT(tag_form(Tag.보조사, "ᆫ")), NOT(tag_form(Tag.보조사, "는"))).context()
         .AND(tag(Tag.대명사), forms({"뭐", "뭣"}))
         .tag_form(Tag.동사, "하").if_not_spaced()
         .tag_form(Tag.관형사형전성어미, "ᆯ").context()
@@ -4548,7 +4629,7 @@ _VV = [
     .tag_form(Tag.동사, "하").if_spaced()
     .msg("'잘하다'로 붙여 써야 합니다.").build(),
 
-    *rule().id("VV_잘하다_2_붙여쓰기")
+    *rule().id("VV_잘하다_3_붙여쓰기")
     .tag_form(Tag.대명사, "뭐").context()
     .tag_form(Tag.수사, "하나").context()
     .tag_form(Tag.일반부사, "잘")
@@ -5041,6 +5122,11 @@ _VV = [
     .tag_form(Tag.일반명사, "몫")
     .tag_form(Tag.동사, "하").if_spaced()
     .msg("'한몫하다'로 붙여 써야 합니다.").build(),
+    
+    *rule().id("VV_큰일 나다_띄어쓰기")
+    .tag_form(Tag.일반명사, "큰일")
+    .AND(tags({Tag.대명사, Tag.보조사}), form("나")).if_not_spaced()
+    .msg("'큰일 나다'로 띄어 써야 합니다.").build(),
 ]
 
 _MAG_VV = [
@@ -5119,6 +5205,7 @@ _NNG_VV = [
     *NNG_and_some("맞장구", "치", "동사", SpacingRule.ATTACHED),
     *NNG_and_some("불", "붙", "동사", SpacingRule.ATTACHED),
     *NNG_and_some("우려", "먹", "동사", SpacingRule.ATTACHED),
+    *NNG_and_some("불", "내", "동사", SpacingRule.ATTACHED),
 
     # 띄어 써야 하는 것
     *NNG_and_some("물", "흐르", "동사", SpacingRule.SPACED),
@@ -5461,6 +5548,11 @@ _VX = [
     .AND(tag(Tag.보조용언), forms({"말"})).if_not_spaced()
     .msg('\'merge(({form[0]}, "보조용언"), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
+    *rule().id("VX_목적격조사 뒤_띄어쓰기")
+    .tag(Tag.목적격조사)
+    .AND(tag(Tag.보조용언), forms({"않"})).if_not_spaced()
+    .msg('\'merge(({form[0]}, "보조용언"), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
+
     *rule().id("VX_선어말어미 시+연결어미 어_뒤_띄어쓰기")
     .tag(Tag.일반명사).context()
     .tags({Tag.동사, Tag.동사파생접미사}).context()
@@ -5685,7 +5777,7 @@ _VX = [
 
     *rule().id("VX_~어 나가다_띄어쓰기")
     .tag_form(Tag.연결어미, "어")
-    .tag_form(Tag.보조용언, "나가").if_not_spaced()
+    .AND(tags({Tag.보조용언, Tag.동사}), form("나가")).if_not_spaced()
     .msg("'나가다'를 앞 말과 띄어 써야 합니다.").build(),
 
     *rule().id("VX_~고자 하다_띄어쓰기")
@@ -5771,7 +5863,7 @@ _VX = [
     .msg("'가다'를 앞 말과 띄어 써야 합니다.").build(),
     
     *rule().id("VX_~려고 하다_띄어쓰기")
-    .AND(tag(Tag.연결어미), forms({"려고", "ᆯ려고"})).context()
+    .AND(tag(Tag.연결어미), forms({"려고", "ᆯ려고"}))
     .AND(tag_form(Tag.보조용언, "하"), longer(1)).if_not_spaced() # kiwi가 삽입하는 토큰 때문에 length 조건 설정
     .msg("'하다'를 앞 말과 띄어 써야 합니다.").build(),
     
@@ -5831,7 +5923,7 @@ _VX = [
 
 _VA = [
     *rule().id("VA_일반부사 뒤_띄어쓰기")
-    .AND(tag(Tag.일반부사), form("너무"))
+    .AND(tag(Tag.일반부사), forms({"너무", "영"}))
     .tag(Tag.형용사).if_not_spaced()
     .msg('\'merge(({dform[1]}, "형용사"), ("다", "종결어미"))\'를 앞 말과 띄어 써야 합니다.').build(),
 
@@ -5953,6 +6045,13 @@ _VA = [
     .form("있").if_not_spaced()
     .msg("'{dform[0]} 있다'로 띄어 써야 합니다.").build(),
 
+    *rule().id("VA_있다_관형사형전성어미_O_있+종결어미_띄어쓰기")
+    .tag(Tag.관형사형전성어미).context()
+    .tag(Tag.일반명사)
+    .tag_form(Tag.형용사, "있").if_not_spaced()
+    .tag(Tag.종결어미).context()
+    .msg("'있다'를 앞 말과 띄어 써야 합니다.").build(),
+
     *rule().id("VA_명사+명사파생접미사_있다_띄어쓰기")
     .tag(Tag.일반명사)
     .tag(Tag.명사파생접미사)
@@ -5994,7 +6093,7 @@ _VA = [
         .tag_form(Tag.명사형전성어미, "ᆷ")
         .OR(tag_form(Tag.형용사, "없"), tag_form(Tag.일반부사, "없이")).if_not_spaced().build(),
 
-        *rule().id("VA_명사형전성어미_없다_띄어쓰기_SUP").sup(2)
+        *rule().id("VA_명사형전성어미_없다_띄어쓰기_SUP_2").sup(2)
         .tag_form(Tag.형용사, "다르")
         .tag_form(Tag.명사형전성어미, "ᆷ")
         .OR(tag_form(Tag.형용사, "없"), tag_form(Tag.일반부사, "없이")).if_not_spaced().build(),
@@ -6147,7 +6246,7 @@ _VA = [
     .tag_form(Tag.보조용언, "하").if_spaced()
     .msg('\'merge(({dform[0]}, {dtag[0]}), ("어", "연결어미"), ("하", "보조용언"), ("다", "종결어미"))\'로 붙여 써야 합니다.').build(),
 
-        *rule().id("VA_형용사_어하다_붙여쓰기").sup(2) # 괜찮아, 괜찮아 하는 사람이
+        *rule().id("VA_형용사_어하다_붙여쓰기_SUP").sup(2) # 괜찮아, 괜찮아 하는 사람이
         .AND(tags({Tag.형용사, Tag.형용사규칙활용, Tag.형용사불규칙활용, Tag.형용사파생접미사규칙활용}), NOT(form("있"))).context()
         .tag_form(Tag.연결어미, "어").context()
         .tag_form(Tag.구분부호, ",").context() 
@@ -6380,6 +6479,12 @@ _VCP = [
     .tag(Tag.긍정지정사).if_spaced()
     .AND(tags({Tag.연결어미, Tag.관형사형전성어미}), form("라는"))
     .msg("'라는'을 앞 말과 붙여 써야 합니다.").build(),
+    
+    *rule().id("VCP_라는_2_붙여쓰기")
+    .no_batchim()
+    .tag(Tag.닫는부호).opt()
+    .AND(tags({Tag.연결어미, Tag.관형사형전성어미}), form("라는")).if_spaced()
+    .msg("'라는'을 앞 말과 붙여 써야 합니다.").build(),
 
     *rule().id("VCP_이라_붙여쓰기")
     .tags({Tag.의존명사, Tag.명사파생접미사}).context()
@@ -6471,7 +6576,7 @@ _VCP = [
     .tag_form(Tag.연결어미, "거나")
     .msg("'이거나'를 앞 말과 붙여 써야 합니다.").build(),
 
-    *rule().id("VCP_이거나_붙여쓰기")
+    *rule().id("VCP_이거나_2_붙여쓰기")
     .any()
     .tag_form(Tag.대명사, "이거").if_spaced()
     .tag_form(Tag.보조사, "나").if_not_spaced()
@@ -6495,7 +6600,7 @@ _VCP = [
     .tag_form(Tag.연결어미, "라며")
     .msg("'이라며'를 앞 말과 붙여 써야 합니다.").build(),
     
-    *rule().id("VCP_이라며_붙여쓰기")
+    *rule().id("VCP_이라며_2_붙여쓰기")
     .any()
     .tag(Tag.긍정지정사).if_spaced()
     .tag_form(Tag.연결어미, "어야")
@@ -6521,6 +6626,12 @@ _VCP = [
 ]
 
 _VCN = [
+    *rule().id("VCN_일반명사 뒤_띄어쓰기")
+    .tag(Tag.일반명사)
+    .tag(Tag.부정지정사).if_not_spaced()
+    .tags({Tag.관형사형전성어미, Tag.명사형전성어미, Tag.종결어미, Tag.연결어미})
+    .msg("'아니다'를 앞 말과 띄어 써야 합니다.").build(),
+    
     *rule().id("VCN_일반부사 뒤_띄어쓰기")
     .tag(Tag.일반부사)
     .tag(Tag.부정지정사).if_not_spaced()
@@ -6557,6 +6668,11 @@ _MM = [
     .tag(Tag.관형사).if_not_spaced()
     .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
 
+    *rule().id("MM_연결어미 뒤_띄어쓰기")
+    .tag(Tag.연결어미)
+    .tag(Tag.관형사).if_not_spaced()
+    .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 띄어 써야 합니다.").build(),
+
     *rule().id("MM_관형사 뒤_띄어쓰기")
     .AND(tag(Tag.관형사), forms({"어떤"}))
     .tag(Tag.관형사).if_not_spaced()
@@ -6586,7 +6702,7 @@ _MM = [
 
     *rule().id("MM_이그저_뒤_일반명사_띄어쓰기")
     .AND(tag(Tag.관형사), forms({"이", "그", "저"}))
-    .AND(tag(Tag.일반명사), forms({"사람", "자식", "부분", "정도", "말", "문서"})).if_not_spaced()
+    .AND(tag(Tag.일반명사), forms({"사람", "자식", "부분", "정도", "말", "문서", "나이대", "노래"})).if_not_spaced()
     .msg("'{form[0]} {form[1]}'batchim(\"으로\", \"로\") 띄어 써야 합니다.").build(),
 
     *rule().id("MM_그 뒤_의존명사_띄어쓰기")
@@ -6806,7 +6922,7 @@ _MAG = [
     .tag_form(Tag.형용사, "좋").context()
     .msg("'한번'으로 붙여 써야 합니다.").build(),
 
-    *rule().id("MAG_한번_OO 보는 것도 좋다_붙여쓰기")
+    *rule().id("MAG_한번_OO 보는 것도 좋다_2_붙여쓰기")
     .tag_form(Tag.관형사, "한")
     .tag_form(Tag.의존명사, "번").if_spaced()
     .tag_form(Tag.동사, "찾아보")
@@ -6902,7 +7018,7 @@ _MAG = [
     .tag_form(Tag.연결어미, "어")
     .msg("'하다못해'로 붙여 써야 합니다.").build(),
 
-    *rule().id("MAG_하다못해_붙여쓰기")
+    *rule().id("MAG_하다못해_2_붙여쓰기")
     .NOT(tag(Tag.일반명사)).context()
     .tag_form(Tag.동사, "하")
     .tag_form(Tag.연결어미, "다")
@@ -6938,7 +7054,7 @@ _MAG = [
     .tags({Tag.동사, Tag.동사규칙활용, Tag.동사불규칙활용}).context().if_spaced()
     .msg("'못다'로 붙여 써야 합니다.").build(),
 
-    *rule().id("MAG_못다_붙여쓰기")
+    *rule().id("MAG_못다_2_붙여쓰기")
     .tag_form(Tag.일반부사, "못")
     .tag_form(Tag.일반부사, "다").if_spaced()
     .tags({Tag.동사, Tag.동사규칙활용, Tag.동사불규칙활용}).if_not_spaced()
@@ -7148,6 +7264,15 @@ _JX = [
     .msg("'merge(({form[1]}, \"보조용언\"), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.")
     .detail("보조 용언은 앞 말과 붙여 씀이 허용됩니다. 그러나 본용언이 3음절 이상의 복합어인 경우에는 반드시 띄어 써야 합니다.\n예를 들어 '보살펴주다'는 '보살피다'가 '보+살피다'로 이루어진 복합어이므로, 뒤에 오는 보조 용언은 반드시 띄어 써야 합니다.").build(),
 
+    *rule().id("JX_복합어_보조용언_4_띄어쓰기")
+    .AND(tag(Tag.일반명사), longer(2)).context()
+    .tag(Tag.닫는부호).opt().context()
+    .tag_form(Tag.동사, "하").context()
+    .tag(Tag.연결어미)
+    .AND(tags({Tag.보조용언, Tag.동사}), forms(보조용언_FORMS - {"하"})).if_not_spaced() # ~~해하다 오탐 때문에 '하' 제외
+    .msg("'merge(({dform[1]}, \"보조용언\"), (\"다\", \"종결어미\"))'를 앞 말과 띄어 써야 합니다.")
+    .detail("보조 용언은 앞 말과 붙여 씀이 허용됩니다. 그러나 본용언이 3음절 이상의 복합어인 경우에는 반드시 띄어 써야 합니다.\n예를 들어 '이해해보다'는 '이해하다'가 '이해+하다'로 이루어진 복합어이므로, 뒤에 오는 보조 용언은 반드시 띄어 써야 합니다.").build(),
+
     *rule().id("JX_밖에_붙여쓰기")
     .tags(TagGroup.체언 | {Tag.숫자, Tag.명사파생접미사, Tag.부사격조사})
     .tag_form(Tag.보조사, "밖에").if_spaced()
@@ -7332,14 +7457,14 @@ _JX = [
     .tag_form(Tag.일반명사, "크기").context()
     .msg("'{dform[0]}만 하다'로 띄어 써야 합니다.").build(),
     
-    *rule().id("JX_OO만 하다_2_붙여쓰기")
+    *rule().id("JX_OO만 하다_3_붙여쓰기")
     .tag_form(Tag.보조사, "만")
     .tag_form(Tag.동사, "하").if_not_spaced()
     .tag_form(Tag.관형사형전성어미, "ᆫ").context()
     .tag_form(Tag.일반명사, "크기").context()
     .msg("'하다'를 앞 말과 띄어 써야 합니다.").build(),
     
-    *rule().id("JX_OO만 하다_3_명사 지정_띄어쓰기")
+    *rule().id("JX_OO만 하다_4_명사 지정_띄어쓰기")
     .AND(tag(Tag.일반명사), forms(만하다_MUST_ATTACHED_NOUNS)).context()
     .tag_form(Tag.보조사, "만")
     .tag_form(Tag.동사, "하").if_not_spaced()
@@ -7351,7 +7476,7 @@ _JX = [
     .msg("'마다'를 앞 말과 붙여 써야 합니다.").build(),
 
     *rule().id("JX_까지_붙여쓰기")
-    .tags({Tag.일반명사, Tag.고유명사, Tag.명사형전성어미, Tag.대명사, Tag.의존명사, Tag.연결어미, Tag.알파벳, Tag.숫자})
+    .tags({Tag.일반명사, Tag.고유명사, Tag.명사형전성어미, Tag.대명사, Tag.의존명사, Tag.연결어미, Tag.알파벳, Tag.숫자, Tag.명사파생접미사})
     .tag_form(Tag.보조사, "까지").if_spaced()
     .msg("'까지'를 앞 말과 붙여 써야 합니다.").build(),
     
@@ -7374,7 +7499,6 @@ _JX = [
     *rule().id("JX_마저_붙여쓰기")
     .any()
     .tag_form(Tag.보조사, "마저").if_spaced()
-    .tag(Tag.보조사).context()
     .msg("'마저'를 앞 말과 붙여 써야 합니다.").build(),
 
     *rule().id("JX_마저_2_붙여쓰기")
@@ -7388,6 +7512,14 @@ _JX = [
     .tag(Tag.수사)
     .form("마저").if_spaced()
     .tag_form(Tag.보조사, "도").context()
+    .msg("'마저'를 앞 말과 붙여 써야 합니다.").build(),
+
+    *rule().id("JX_마저_4_붙여쓰기")
+    .tag(Tag.일반명사)
+    .tag_form(Tag.일반부사, "마저").if_spaced()
+    .tag(Tag.동사).context()
+    .tag_form(Tag.연결어미, "어").context()
+    .tag_form(Tag.보조용언, "버리").context()
     .msg("'마저'를 앞 말과 붙여 써야 합니다.").build(),
 
     *rule().id("JX_뿐_붙여쓰기")
@@ -7590,6 +7722,11 @@ _JKS = [
     .tag(Tag.알파벳)
     .tag(Tag.주격조사).if_spaced()
     .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 붙여 써야 합니다.").build(),
+    
+    *rule().id("JKS_주격조사_붙여쓰기")
+    .any()
+    .tag(Tag.주격조사).if_spaced()
+    .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 붙여 써야 합니다.").build(),
 ]
 
 _JKO = [
@@ -7622,14 +7759,19 @@ _JKO = [
 ]
 
 _JKQ = [
-    *rule().id("JKQ_이라고_붙여쓰기")
+    *rule().id("JKQ_붙여쓰기")
     .tags({Tag.닫는부호, Tag.알파벳})
-    .tag_form(Tag.인용격조사, "이라고").if_spaced()
-    .msg("'이라고'를 앞 말과 붙여 써야 합니다.").build(),
+    .tag(Tag.인용격조사).if_spaced()
+    .msg("'{dform[1]}'batchim(\"을\", \"를\") 앞 말과 붙여 써야 합니다.").build(),
     
-    *rule().id("JKQ_라고_2_붙여쓰기")
+    *rule().id("JKQ_라고_붙여쓰기")
     .tags(TagGroup.전부 - {Tag.구분부호})
     .tag(Tag.긍정지정사).if_spaced()
+    .AND(tags({Tag.연결어미, Tag.종결어미}), form("라고"))
+    .msg("'라고'를 앞 말과 붙여 써야 합니다.").build(),
+    
+    *rule().id("JKQ_라고_붙여쓰기")
+    .tags({Tag.닫는부호, Tag.알파벳, Tag.종결어미})
     .AND(tags({Tag.연결어미, Tag.종결어미}), form("라고"))
     .msg("'라고'를 앞 말과 붙여 써야 합니다.").build(),
 
@@ -7934,6 +8076,7 @@ _EC = [
     .msg("'~다고 할지라도'의 의미인 경우, '~한들'로 붙여 써야 합니다.").build(),
     
     *rule().id("EC_ㄹ지언정_붙여쓰기")
+    .any()
     .tag_form(Tag.연결어미, "지언정").if_spaced()
     .msg("'지언정'을 앞 말과 붙여 써야 합니다.").build(),
     
@@ -8299,7 +8442,7 @@ _XSN = [
         .tag_form(Tag.일반명사, "일")
         .AND(tags({Tag.동사파생접미사, Tag.동사}), form("하")).if_spaced().build(),
         
-        *rule().id("XSN_하다_2_붙여쓰기_SUP_2").sup(2)
+        *rule().id("XSN_하다_2_붙여쓰기_SUP_3").sup(2)
         .tag(Tag.일반명사).context()
         .tag_form(Tag.동사파생접미사, "하")
         .tag_form(Tag.연결어미, "나").context()
@@ -8308,7 +8451,7 @@ _XSN = [
         .tag_form(Tag.보조용언, "않").context().build(),
     
     *rule().id("XSN_하다_3_붙여쓰기")
-    .tags({Tag.일반부사, Tag.목적격조사}).context()
+    .tags({Tag.일반부사, Tag.목적격조사, Tag.주격조사}).context()
     .AND(tag(Tag.일반명사), forms(하다_MAY_ATTACHED))
     .AND(tags({Tag.동사파생접미사, Tag.동사}), form("하")).if_spaced()
     .msg("'{form[0]}하다'로 붙여 써야 합니다.").build(),
@@ -8398,7 +8541,13 @@ _XSN = [
 
     *rule().id("XSN_몇_날짜단위_째_붙여쓰기")
     .tag_form(Tag.관형사, "몇").context()
-    .forms({"달", "개월", "주", "년", "시간", "분", "초"}).context()
+    .forms({"달", "개월", "주", "년", "시간", "분", "초"})
+    .tag_form(Tag.명사파생접미사, "째").if_spaced()
+    .msg("'째'를 앞 말과 붙여 써야 합니다.").build(),
+
+    *rule().id("XSN_숫자_날짜단위_째_붙여쓰기")
+    .tag(Tag.숫자).context()
+    .forms({"달", "개월", "주", "년", "시간", "분", "초"})
     .tag_form(Tag.명사파생접미사, "째").if_spaced()
     .msg("'째'를 앞 말과 붙여 써야 합니다.").build(),
     
@@ -8564,12 +8713,23 @@ _XSN = [
     .AND(tags({Tag.일반명사, Tag.의존명사}), form("순")).if_spaced()
     .msg("순서를 나타낼 경우 '날짜순으로'와 같이 붙여 써야 합니다.").build(),
 
-    *rule().id("XSN_순_붙여쓰기_SUP").sup(2)
-    .tags({Tag.구분부호, Tag.닫는부호, Tag.기타특수문자}).context()
-    .tags({Tag.알파벳, Tag.일반명사, Tag.숫자}).context()
-    .tags({Tag.알파벳, Tag.일반명사, Tag.숫자})
-    .tag(Tag.닫는부호).opt()
-    .AND(tags({Tag.일반명사, Tag.의존명사}), form("순")).if_spaced().build(),
+    *rule().id("XSN_순_2_붙여쓰기")
+    .AND(tag(Tag.일반명사), forms({"알파벳", "신장", "키", "몸무게"}))
+    .AND(tags({Tag.일반명사, Tag.의존명사}), form("순")).if_spaced()
+    .msg("순서를 나타낼 경우 '날짜순으로'와 같이 붙여 써야 합니다.").build(),
+
+        *rule().id("XSN_순_붙여쓰기_SUP").sup(2)
+        .tags({Tag.구분부호, Tag.닫는부호, Tag.기타특수문자, Tag.붙임표}).context()
+        .tags({Tag.알파벳, Tag.일반명사, Tag.숫자}).opt().context()
+        .tags({Tag.알파벳, Tag.일반명사, Tag.숫자})
+        .tag(Tag.닫는부호).opt()
+        .AND(tags({Tag.일반명사, Tag.의존명사}), form("순")).if_spaced().build(),
+        
+        *rule().id("XSN_순_붙여쓰기_SUP_2").sup(2)
+        .tags({Tag.기타특수문자, Tag.붙임표}).context()
+        .tags({Tag.알파벳, Tag.일반명사, Tag.숫자})
+        .tag(Tag.닫는부호).opt()
+        .AND(tags({Tag.일반명사, Tag.의존명사}), form("순")).if_spaced().build(),
 
     *rule().id("XSN_씩_붙여쓰기")
     .any()
@@ -8588,6 +8748,12 @@ _XSN = [
     .msg("'가량'을 앞 말과 붙여 써야 합니다.").build(),
 
     *rule().id("XSN_가량_3_붙여쓰기")
+    .tag(Tag.숫자).context()
+    .AND(tag(Tag.알파벳), forms({"m", "km", "cm", "mm", "M", "KM", "CM", "MM"}))
+    .form("가량").if_spaced()
+    .msg("'가량'을 앞 말과 붙여 써야 합니다.").build(),
+
+    *rule().id("XSN_가량_4_붙여쓰기")
     .tag(Tag.숫자).context()
     .tag(Tag.의존명사)
     .form("가량").if_spaced()
@@ -8675,13 +8841,13 @@ _XSN = [
     .tag(Tag.숫자).context()
     .msg("'{dform[0]}당'으로 붙여 써야 합니다.").build(),
 
-    *rule().id("XSN_당_붙여쓰기")
+    *rule().id("XSN_당_2_붙여쓰기")
     .tag(Tag.숫자).context()
     .forms({"대미지"})
     .tag_form(Tag.일반명사, "당").if_spaced()
     .msg("'{form[0]}당'으로 붙여 써야 합니다.").build(),
     
-    *rule().id("XSN_당_2_붙여쓰기")
+    *rule().id("XSN_당_3_붙여쓰기")
     .tag(Tag.숫자).context()
     .tag(Tag.의존명사)
     .tag_form(Tag.일반명사, "당").if_spaced()
@@ -8689,7 +8855,7 @@ _XSN = [
     .tag(Tag.숫자).context()
     .msg("'{dform[0]}당'으로 붙여 써야 합니다.").build(),
     
-    *rule().id("XSN_당_3_붙여쓰기")
+    *rule().id("XSN_당_4_붙여쓰기")
     .tag(Tag.일반명사)
     .tag_form(Tag.일반명사, "당").if_spaced()
     .tag(Tag.숫자).context()
@@ -8724,7 +8890,7 @@ _XSN = [
     *rule().id("XSN_간_붙여쓰기")
     .tag(Tag.숫자)
     .AND(tag(Tag.의존명사), forms(날짜_의존명사_FORMS)).if_not_spaced()
-    .tag_form(Tag.일반명사, "간").if_spaced()
+    .AND(tags({Tag.일반명사, Tag.의존명사}), form("간")).if_spaced()
     .msg("'{dform[0]}{form[0]}간'으로 붙여 써야 합니다.").build(),
 
     *rule().id("XSN_털이_띄어쓰기")
@@ -8787,20 +8953,20 @@ _XSV = [
     .any().context()
     .msg("'merge(({dform[0]}, {dtag[0]}), (\"어\", \"연결어미\"), (\"지\", \"보조용언\"), (\"다\", \"종결어미\"))'로 붙여 써야 합니다.").build(),
     
-        *rule().id("XSV_어지다_붙여쓰기_SUPPRESS").sup(2)
+        *rule().id("XSV_어지다_붙여쓰기_SUP").sup(2)
         .tag(Tag.연결어미).context()
         .tags({Tag.동사, Tag.동사불규칙활용, Tag.동사규칙활용, Tag.형용사, Tag.형용사불규칙활용, Tag.형용사규칙활용, Tag.형용사파생접미사, Tag.형용사파생접미사규칙활용, Tag.형용사파생접미사불규칙활용})
         .tag_form(Tag.연결어미, "어")
         .tag_form(Tag.보조용언, "지").if_spaced()
         .any().if_not_spaced().context().build(),
         
-        *rule().id("XSV_어지다_붙여쓰기_SUPPRESS_2").sup(2)
+        *rule().id("XSV_어지다_붙여쓰기_SUP_2").sup(2)
         .tag_form(Tag.동사, "튀")
         .tag_form(Tag.연결어미, "어")
         .tag_form(Tag.보조용언, "지").if_spaced()
         .any().if_not_spaced().context().build(),
 
-        *rule().id("XSV_어지다_붙여쓰기_SUPPRESS_2").sup(2)
+        *rule().id("XSV_어지다_붙여쓰기_SUP_3").sup(2)
         .tag_form(Tag.동사, "찾")
         .tag_form(Tag.연결어미, "어")
         .tag_form(Tag.보조용언, "지").if_spaced() # 찾아 지었다 (짓다) 같은 경우 오탐
@@ -9156,7 +9322,6 @@ _NEED_ML_JUDGE = [
 
 SPACING_ERRORS = [
     *_SPACING_ERRORS,
-    *_NOUNS,
     *_NNB,
     *_NNG,
     *_NNG_SINGLE_WORDS,

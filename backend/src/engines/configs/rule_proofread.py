@@ -118,4 +118,13 @@ PROOFREAD_ERRORS = [
     .tag_form(Tag.보조용언, "지").context()
     .tag_form(Tag.연결어미, "어").context()
     .msg("'{dform[0]}batchim(\"이\", \"가\")'의 오타가 아닌가요?").build(),
+
+    *rule().id("PRFR_~이 생기다")
+    .tag(Tag.일반명사)
+    .tag_form(Tag.목적격조사, "을")
+    .tag_form(Tag.동사, "생기").context()
+    .tag_form(Tag.관형사형전성어미, "는").context()
+    .tag_form(Tag.의존명사, "데").context()
+    .tag_form(Tag.일반명사, "일조").context()
+    .msg("'{dform[0]}batchim(\"이\", \"가\")'의 오타가 아닌가요?").build(),
 ]
