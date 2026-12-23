@@ -31,7 +31,7 @@ _SPELLING_SPACING = [
     .tag_form(Tag.동사, "가")
     .tag_form(Tag.선어말어미, "었")
     .tag_form(Tag.연결어미, "다")
-    .tag_form(Tag.보조용언, "놓").if_not_spaced()
+    .tag_form(Tag.동사, "놓").if_not_spaced()
     .msg("'갖다 놓다'로 써야 합니다.").build(),
 
     *rule().id("COMPLEX_때_오타+띄어쓰기")
@@ -257,7 +257,7 @@ _SPELLING_SPACING = [
     
     *rule().id("COMPLEX_뛰쳐나가다_REP+띄어쓰기")
     .tag_form(Tag.동사, "뛰")
-    .tag_form(Tag.동사, "지")
+    .tag_form(Tag.보조용언, "지")
     .tag_form(Tag.연결어미, "어")
     .tag_form(Tag.보조용언, "나가").if_spaced()
     .msg("'뛰쳐나가다'의 오타가 아닌가요?").build(),
@@ -320,7 +320,7 @@ _SPELLING_SPACING = [
 
     *rule().id("COMPLEX_~째_REP+붙여쓰기")
     .tag_form(Tag.일반명사, "뿌리")
-    .tag_form(Tag.의존명사, "채").if_spaced()
+    .tag_form(Tag.명사파생접미사, "채").if_spaced()
     .msg("'뿌리째'가 올바른 표현입니다.").build(),
     
     *rule().id("COMPLEX_ㄹ테면_REP+띄어쓰기")
@@ -367,7 +367,7 @@ _SPELLING_SPACING = [
 
 COMPLEX_LOANWORD = [
     *rule().id("COMPLEX_LW_벤치마킹_REP+붙여쓰기")
-    .tag_form(Tag.일반명사, "밴치")
+    .form("밴치")
     .tag_form(Tag.일반명사, "마킹").if_spaced()
     .msg("'벤치마킹(bench-marking)'이 올바른 표기입니다.").build(),
 ]

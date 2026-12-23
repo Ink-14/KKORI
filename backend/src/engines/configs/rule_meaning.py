@@ -21,6 +21,12 @@ _MEANING_DUPLICATED: list[KoSpellRules] = [
     .AND(tag(Tag.일반명사), forms({"비명", "신음", "함성"}))
     .tag_form(Tag.일반명사, "소리")
     .msg("'비명/신음/함성'에 이미 '소리'의 의미가 포함되어 있습니다. '소리'를 삭제하는 것을 권장합니다.").build(),
+
+        *rule().id("MEAING_다시_SUP").sup(2)
+        .tag_form(Tag.관형사, "두").context()
+        .tag_form(Tag.의존명사, "번").context()
+        .tag_form(Tag.일반부사, "다시")
+        .forms({"되돌이키", "되돌리", "회복", "재", "재건", "재회", "재개", "재탕", "재발", "재고"}).context().build(),
     
     *rule().id("MEANING_다시_되")
     .tag_form(Tag.일반부사, "다시")
@@ -66,6 +72,11 @@ _MEANING_DUPLICATED: list[KoSpellRules] = [
 
     *rule().id("MEANING_매일매일마다")
     .tag_form(Tag.일반명사, "매일매일")
+    .tag_form(Tag.보조사, "마다")
+    .msg("'매(每)'에 이미 '마다'의 의미가 포함되어 있습니다.").build(),
+
+    *rule().id("MEANING_매년마다")  
+    .tag_form(Tag.일반부사, "매년")
     .tag_form(Tag.보조사, "마다")
     .msg("'매(每)'에 이미 '마다'의 의미가 포함되어 있습니다.").build(),
     

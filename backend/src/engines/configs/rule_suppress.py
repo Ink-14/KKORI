@@ -35,6 +35,17 @@ _SPACING_2 = [
     .tag_form(Tag.일반명사, "개")
     .tag_form(Tag.일반명사, "작살").if_not_spaced()
     .tag_form(Tag.동사, "내").if_spaced().build(),
+
+    *rule().id("SUP_따라 왔다 갔다 하다")
+    .tag_form(Tag.동사, "따르").context()
+    .tag_form(Tag.연결어미, "어")
+    .tag_form(Tag.동사, "오").if_spaced().context()
+    .tag_form(Tag.선어말어미, "었").context()
+    .tag_form(Tag.연결어미, "다").context()
+    .tag_form(Tag.동사, "가").context()
+    .tag_form(Tag.선어말어미, "었").context()
+    .tag_form(Tag.연결어미, "다").context()
+    .tag_form(Tag.동사, "하").context().build(),
 ]
 
 SUPRESS_RULES = [
